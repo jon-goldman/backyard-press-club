@@ -168,7 +168,7 @@
             }).join('') : '[Inks]') + '</dd>' +
             '<dt>Size</dt><dd>' + size + '</dd>' +
             '<dt>Paper</dt><dd>' + esc(w.paper) + '</dd>' +
-            '<dt>Edition</dt><dd>' + editionText(w) + ' · ' + esc(w.year) + '</dd>' +
+            (w.edition === '?' ? '<dt>Year</dt><dd>' + esc(w.year) + '</dd>' : '<dt>Edition</dt><dd>' + editionText(w) + ' · ' + esc(w.year) + '</dd>') +
             (formatsOf(w).length > 1 ? '' : '<dt>Price</dt><dd>' + pricesText(w) + '</dd>') +
           '</dl>' +
           '<div class="buy">' + buy + '<a class="more" href="' + pageUrl(w) + '">See the full page</a></div>' +
@@ -468,7 +468,8 @@
             '<dt>Inks</dt><dd class="inklist">' + inkList + '</dd>' +
             '<dt>Size</dt><dd>' + esc(w.size) + (w.pages ? ' · ' + esc(w.pages) : '') + '</dd>' +
             '<dt>Paper</dt><dd>' + esc(w.paper) + '</dd>' +
-            '<dt>Edition</dt><dd>' + editionText(w) + '</dd>' +
+            (w.edition === '?' ? '' : '<dt>Edition</dt><dd>' + editionText(w) + '</dd>') +
+            (w.frame ? '<dt>Frame</dt><dd>Fits ' + esc(w.frame) + '</dd>' : '') +
           '</dl>' +
           '<div class="pp-buy">' + buy + '</div>' +
         '</div>' +
