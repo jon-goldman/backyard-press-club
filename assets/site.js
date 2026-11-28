@@ -169,7 +169,7 @@
             '<dt>Size</dt><dd>' + size + '</dd>' +
             '<dt>Paper</dt><dd>' + esc(w.paper) + '</dd>' +
             (w.edition === '?' ? '<dt>Year</dt><dd>' + esc(w.year) + '</dd>' : '<dt>Edition</dt><dd>' + editionText(w) + ' · ' + esc(w.year) + '</dd>') +
-            (formatsOf(w).length > 1 ? '' : '<dt>Price</dt><dd>' + pricesText(w) + '</dd>') +
+            (optionsOf(w).length > 1 ? '' : '<dt>Price</dt><dd>' + pricesText(w) + '</dd>') +
           '</dl>' +
           '<div class="buy">' + buy + '<a class="more" href="' + pageUrl(w) + '">See the full page</a></div>' +
         '</div>' +
@@ -245,9 +245,13 @@
     // Sets (Nov 28): one product made of several works, sold on one Stripe link.
     (window.BPC_SETS || []).forEach(function (set) {
       var items = set.items.map(function (no) { return WORKS.filter(function (w) { return w.no === no; })[0]; }).filter(Boolean);
+      // Rows of three: two upright cards, then one sideways card, so both rows line up.
+      var wide = function (w) { var m = String(w.size).match(/([\d.]+)\s*[×x]\s*([\d.]+)/); return !!m && +m[1] > +m[2]; };
+      var tall = items.filter(function (w) { return !wide(w); }), flat = items.filter(wide), shown = [];
+      while (tall.length || flat.length) shown = shown.concat(tall.splice(0, flat.length ? 2 : 3), flat.splice(0, 1));
       prints.insertAdjacentHTML('beforeend',
         '<section class="set-plate" id="' + esc(set.id) + '" aria-label="' + esc(set.title) + '">' +
-          '<div class="set-cards">' + items.map(function (w) {
+          '<div class="set-cards">' + shown.map(function (w) {
             return '<a class="set-card" href="' + pageUrl(w) + '" title="' + esc(w.title) + '"><img src="' + esc(w.image) + '" alt="' + esc(w.title) + '" loading="lazy"></a>';
           }).join('') + '</div>' +
           '<div class="set-text">' +
@@ -256,11 +260,11 @@
             '<div class="set-buy">' + (set.buy
               ? '<a class="btn" href="' + esc(set.buy) + '" rel="noopener">Buy the set · ' + esc(set.price) + '</a>'
               : '<span class="btn" aria-disabled="true">Buy the set · ' + esc(set.price) + '</span>') +
-            '<span class="mono mute">' + (set.buy ? 'Checkout by Stripe. Free US shipping.' : 'Checkout opens soon. Free US shipping.') + '</span></div>' +
+            '<span class="mono mute">' + (set.buy ? 'Free US shipping. Checkout by Stripe.' : 'Free US shipping. Checkout opens soon.') + '</span></div>' +
           '</div>' +
         '</section>');
       index.insertAdjacentHTML('beforeend',
-        '<a role="listitem" class="index-row" href="#' + esc(set.id) + '"><span class="no">Set</span><span class="t">' + esc(set.title) + '</span><span class="p">' + esc(set.price) + '</span></a>');
+        '<a role="listitem" class="index-row" href="#' + esc(set.id) + '" data-row="' + esc(set.id) + '"><span class="no">Set</span><span class="t">' + esc(set.title) + '</span><span class="p">' + esc(set.price) + '</span></a>');
     });
 
     // Index rows scroll the right column to their print instead of jumping the page.
@@ -277,15 +281,16 @@
     if ('IntersectionObserver' in window) {
       var rows = {};
       index.querySelectorAll('[data-jump]').forEach(function (r) { rows[r.getAttribute('data-jump')] = r; });
+      index.querySelectorAll('[data-row]').forEach(function (r) { rows[r.getAttribute('data-row')] = r; });
       var io = new IntersectionObserver(function (entries) {
         entries.forEach(function (en) {
           if (!en.isIntersecting) return;
           Object.keys(rows).forEach(function (k) { rows[k].classList.remove('is-current'); rows[k].removeAttribute('aria-current'); });
-          var r = rows[en.target.getAttribute('data-work')];
+          var r = rows[en.target.getAttribute('data-work') || en.target.id];
           if (r) { r.classList.add('is-current'); r.setAttribute('aria-current', 'true'); }
         });
       }, { rootMargin: '-45% 0px -45% 0px' });
-      prints.querySelectorAll('.plate').forEach(function (p) { io.observe(p); });
+      prints.querySelectorAll('.plate, .set-plate').forEach(function (p) { io.observe(p); });
     }
 
     bindQuick(prints);
@@ -321,7 +326,7 @@
           return '<a class="work' + (isSold(w) ? ' is-sold' : '') + '" href="' + pageUrl(w) + '">' +
             '<span class="mat' + (w.image ? ' has-photo' : '') + '">' + picture(w, i) + '</span>' +
             '<span class="meta"><span class="mono mute">' + esc(w.no) + ' · ' + esc(w.type) + '</span>' +
-            '<span class="display">' + esc(w.title) + '</span>' + statusLabel(w) + '</span>' +
+            '<span class="display">' + esc(w.title) + (w.colorway ? ' <span class="mute" style="font-weight:400">' + esc(w.colorway) + '</span>' : '') + '</span>' + statusLabel(w) + '</span>' +
           '</a>';
         }).join('') + '</div>';
       }
@@ -373,7 +378,14 @@
     var want = (new URLSearchParams(location.search).get('no') || '').toLowerCase();
     var idx = -1;
     for (var i = 0; i < WORKS.length; i++) if (slug(WORKS[i].no) === want) idx = i;
-    if (idx === -1) { root.querySelector('[data-missing]').hidden = false; return; }
+    if (idx === -1) {
+      document.title = 'Not found · Backyard Press Club';
+      root.classList.remove('print-page');
+      root.innerHTML = '<section class="intro" style="margin-bottom:0"><div class="head"><h1 class="display">No print here</h1></div>' +
+        '<div class="side"><p>There\'s no print at this address.</p><div class="links">' +
+        '<a class="link-under" href="index.html">Go to the shop</a><a class="link-under" href="catalog.html">See the catalog</a></div></div></section>';
+      return;
+    }
     var w = WORKS[idx], sold = isSold(w);
     var fullTitle = w.title + (w.colorway ? ', ' + w.colorway : '');
     document.title = fullTitle + ' · Backyard Press Club';
