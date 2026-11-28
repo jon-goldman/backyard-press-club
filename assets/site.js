@@ -168,7 +168,7 @@
             }).join('') : '[Inks]') + '</dd>' +
             '<dt>Size</dt><dd>' + size + '</dd>' +
             '<dt>Paper</dt><dd>' + esc(w.paper) + '</dd>' +
-            '<dt>Edition</dt><dd>' + editionText(w) + ' · ' + esc(w.year) + '</dd>' +
+            (w.edition === '?' ? '<dt>Year</dt><dd>' + esc(w.year) + '</dd>' : '<dt>Edition</dt><dd>' + editionText(w) + ' · ' + esc(w.year) + '</dd>') +
             (formatsOf(w).length > 1 ? '' : '<dt>Price</dt><dd>' + pricesText(w) + '</dd>') +
           '</dl>' +
           '<div class="buy">' + buy + '<a class="more" href="' + pageUrl(w) + '">See the full page</a></div>' +
@@ -410,7 +410,7 @@
         '<button type="button" class="stack3d" data-stack style="--n:' + sheets.length + '" aria-label="Pull the inks apart or stack them back">' +
           sheets.map(function (s, k) {
             return s.src
-              ? '<img class="sheet3d ink" style="--i:' + k + '" src="' + esc(s.src) + '" alt="">'
+              ? '<img class="sheet3d ink" style="--i:' + k + '" src="' + esc(s.src) + '" alt="" loading="lazy">'
               : '<span class="sheet3d paper" style="--i:' + k + ';background:' + PAPER_TONE + '"></span>';
           }).join('') +
         '</button>' +
@@ -425,6 +425,7 @@
         '<button type="button" class="pp-toggle" data-toggle>Stack</button>' +
       '</div>';
       // Ink by ink: each separation flat on its own sheet, then the finished print.
+      if (w.layersFrom === 'scan') legend = legend.replace('<button type="button" class="pp-toggle"', '<span class="pp-est mono mute">Split from the scan. No separation file survives.</span><button type="button" class="pp-toggle"');
       byInk = '<div class="byink" style="--cols:' + Array(w.inks.length + 1).join('minmax(0, 1fr) auto ') + 'minmax(0, 1fr)">' + w.inks.map(function (n, k) {
         return (k ? '<span class="op" aria-hidden="true">+</span>' : '') +
           '<figure><span class="bi-sheet" style="background:' + PAPER_TONE + '"><img src="' + esc(w.layers[k]) + '" alt="' + esc(n + ' layer') + '" loading="lazy"></span>' +
@@ -467,7 +468,7 @@
             '<dt>Inks</dt><dd class="inklist">' + inkList + '</dd>' +
             '<dt>Size</dt><dd>' + esc(w.size) + (w.pages ? ' · ' + esc(w.pages) : '') + '</dd>' +
             '<dt>Paper</dt><dd>' + esc(w.paper) + '</dd>' +
-            '<dt>Edition</dt><dd>' + editionText(w) + '</dd>' +
+            (w.edition === '?' ? '' : '<dt>Edition</dt><dd>' + editionText(w) + '</dd>') +
             (w.frame ? '<dt>Frame</dt><dd>Fits ' + esc(w.frame) + '</dd>' : '') +
           '</dl>' +
           '<div class="pp-buy">' + buy + '</div>' +
@@ -500,6 +501,12 @@
         l.style.left = (right - box.left + 20) + 'px';
         l.style.top = (r.top + r.height / 2 - box.top) + 'px';
       });
+    }
+    // The stack takes the shape of the plates, so a landscape print lies landscape.
+    if (stack) {
+      var first = stack.querySelector('img.sheet3d');
+      var shape = function () { if (first.naturalWidth) { stack.style.aspectRatio = first.naturalWidth + ' / ' + first.naturalHeight; stack.classList.toggle('is-wide', first.naturalWidth > first.naturalHeight); } };
+      first.complete ? shape() : first.addEventListener('load', shape, { once: true });
     }
     function setOpen(o) {
       open = o;
