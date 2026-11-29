@@ -234,8 +234,13 @@
   function shop(root) {
     var index = root.querySelector('[data-index]');
     var prints = root.querySelector('[data-prints]');
-    // Newest first, with sold-out works moved to the end so the shop opens on something you can buy.
-    var all = WORKS.map(function (w, i) { return i; }).reverse();
+    // Best first (BPC_SHOP_ORDER in works.js), then any work not listed, newest first.
+    // Sold-out works move to the end so the shop opens on something you can buy.
+    var ranked = (window.BPC_SHOP_ORDER || []).map(function (no) {
+      for (var j = 0; j < WORKS.length; j++) if (WORKS[j].no === no) return j;
+      return -1;
+    }).filter(function (j, k, a) { return j >= 0 && a.indexOf(j) === k; });
+    var all = ranked.concat(WORKS.map(function (w, i) { return i; }).reverse().filter(function (i) { return ranked.indexOf(i) < 0; }));
     var order = all.filter(function (i) { return !isSold(WORKS[i]); })
       .concat(all.filter(function (i) { return isSold(WORKS[i]); }));
 
