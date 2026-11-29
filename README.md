@@ -6,7 +6,7 @@ Plain HTML, CSS and JavaScript. No build step: open `index.html` in a browser to
 - `index.html` — Shop: everything on sale, with filters. Click a print for the quick look.
 - `catalog.html` — every edition, numbered BPC–001 onwards, list or grid.
 - `printing.html` — riso printing services, file guide, ink picker, quote.
-- `about.html` — studio, shipping and returns, contact.
+- `info.html` — who we are, shipping, returns, framing and care, contact. `about.html` redirects here.
 
 ## Adding a print
 Everything comes from `assets/works.js`. Copy a block, fill it in, and:
