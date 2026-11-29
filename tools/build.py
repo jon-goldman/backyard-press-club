@@ -250,6 +250,8 @@ def site_pages(works):
         if not f.endswith('.html') or f in ('catalogue.html', '404.html'):
             continue
         doc = open(f, encoding='utf-8').read()
+        if 'http-equiv="refresh"' in doc:
+            continue   # a page that only forwards to another one (e.g. about.html -> info.html)
         if f == 'print.html':
             # The page by number (print.html?no=…) stays for old links; search engines get prints/ instead.
             if '<meta name="robots"' not in doc:
