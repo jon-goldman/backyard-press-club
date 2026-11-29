@@ -67,8 +67,11 @@
 
   // Sold out is set by hand in works.js (status: "sold-out"); there are no stock counts.
   function isSold(w) { return w.status === 'sold-out'; }
+  // Preorder (Nov 29, Jon): for sale before the run is printed. Set by hand in works.js (status: "preorder").
+  function isPre(w) { return w.status === 'preorder'; }
   function statusLabel(w) {
     if (isSold(w)) return '<span class="status">Sold out</span>';
+    if (isPre(w)) return '<span class="status">Preorder</span>';
     return '';
   }
 
@@ -100,6 +103,7 @@
     (w.alsoAs || []).forEach(function (f) { out.push({ label: f.label, size: f.size, price: f.price, buy: f.buy, ship: true }); });
     out.forEach(function (f) { f.freeShip = f.label === 'Postcard'; });   // postcard links charge no shipping
     if (w.framed) out.push({ label: 'Framed', size: 'Pickup in Brooklyn', price: w.framed, buy: w.buyFramed, ship: false });
+    out.forEach(function (f) { f.pre = isPre(w); });
     return out;
   }
   function hasPostcard(w) { return formatsOf(w).some(function (f) { return f.label === 'Postcard'; }); }
@@ -109,13 +113,13 @@
     return f.map(function (x) { return esc(x.label) + ' ' + esc(x.price); }).join(' · ');
   }
   function buyNote(f) {
-    if (!f.buy) return 'Checkout opens soon.';
-    return (!f.ship ? 'Pickup in Brooklyn.' : f.freeShip ? 'Free US shipping.' : '$8 flat shipping in the US.') + ' Checkout by Stripe.';
+    if (!f.buy) return f.pre ? 'Not printed yet. Preorders open soon.' : 'Checkout opens soon.';
+    return (f.pre ? 'Not printed yet. Ships after our next print run. ' : '') + (!f.ship ? 'Pickup in Brooklyn.' : f.freeShip ? 'Free US shipping.' : '$8 flat shipping in the US.') + ' Checkout by Stripe.';
   }
   function buyButton(f) {
     return f.buy
-      ? '<a class="btn" data-buy href="' + esc(f.buy) + '" rel="noopener">Buy · ' + esc(f.price) + '</a>'
-      : '<span class="btn" data-buy aria-disabled="true">Buy · ' + esc(f.price) + '</span>';
+      ? '<a class="btn" data-buy href="' + esc(f.buy) + '" rel="noopener">' + (f.pre ? 'Preorder' : 'Buy') + ' · ' + esc(f.price) + '</a>'
+      : '<span class="btn" data-buy aria-disabled="true">' + (f.pre ? 'Preorder' : 'Buy') + ' · ' + esc(f.price) + '</span>';
   }
   // What the buy box offers: the work's formats, then the set it belongs to (if any),
   // so a postcard's page can sell the card or the whole set from one picker.
@@ -224,7 +228,7 @@
         '<span class="no">' + esc(w.no) + '</span>' +
         // Design polish 3 (Nov 28): colorways show as ink dots so every row stays one line.
         '<span class="t"><span class="tt">' + esc(w.title) + '</span>' + (w.colorway ? '<span class="sr">, ' + esc(w.colorway) + '</span><span class="dots" aria-hidden="true" title="' + esc(w.colorway) + '">' + (w.inks || []).map(function (n) { return '<i style="background:' + hex(n) + '"></i>'; }).join('') + '</span>' : '') + '</span>' +
-        '<span class="p">' + (sold ? 'Sold out' : esc(w.price)) + '</span></a>';
+        '<span class="p">' + (sold ? 'Sold out' : esc(w.price) + (isPre(w) ? ' · Preorder' : '')) + '</span></a>';
     }).join(''));
 
     prints.innerHTML = order.map(function (i) {
@@ -234,7 +238,7 @@
         '<span class="cap"><span>' + esc(w.no) + ' · ' + esc(w.title) + (!sold && hasPostcard(w) && w.type !== 'Postcard' ? ' · Also as a postcard' : '') + '</span>' +
         // Design polish 5 (Nov 28, Jon: clean and simple): the shop caption carries size and price;
         // the inks live on the print's own page.
-        '<span><span class="nw">' + esc(w.size) + '</span> · ' + (sold ? 'Sold out' : esc(w.price)) + '</span></span>' +
+        '<span><span class="nw">' + esc(w.size) + '</span> · ' + (sold ? 'Sold out' : esc(w.price) + (isPre(w) ? ' · Preorder' : '')) + '</span></span>' +
       '</button>';
     }).join('');
 

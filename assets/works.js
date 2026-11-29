@@ -15,7 +15,7 @@
     year      year printed
     price     unframed price, shown as written, e.g. "$45"
     framed    framed price, or "" if not offered framed
-    status    "available" or "sold-out"
+    status    "available", "sold-out" or "preorder" (for sale before the run is printed)
     image     photo of the print, e.g. "images/bpc-001.jpg" (leave "" to show an ink sketch)
     detail    optional close-up (not shown on the site for now), e.g. "images/bpc-001-detail.jpg"
     photo     optional second view on the print's page, e.g. a framed photo: "images/photos/bpc-001.jpg"
@@ -80,13 +80,13 @@ window.BPC_WORKS = [
     image: 'images/rainbowburn.jpg', layers: ['images/layers/rainbowburn-1.webp', 'images/layers/rainbowburn-2.webp', 'images/layers/rainbowburn-3.webp', 'images/layers/rainbowburn-4.webp'], detail: '', buy: 'https://buy.stripe.com/7sY8wP7HQa4ugg1fyn4Rq0l', about: 'The Golden Gate Bridge from across the bay, with an orange and pink light leak down one side.' },
   { no: 'BPC–010', title: 'Flowers Up', type: 'Postcard', inks: ['Fluorescent Pink', 'Black', 'Blue', 'Sunflower'], size: '6 × 4 in', frame: '4 × 6 in', pages: '', edition: '', paper: 'Speckletone, 80 lb', year: '2026', price: '$8', framed: '', status: 'available',
     image: 'images/flowers-up.jpg', layers: ['images/layers/flowers-up-1.webp', 'images/layers/flowers-up-2.webp', 'images/layers/flowers-up-3.webp', 'images/layers/flowers-up-4.webp'], detail: '', buy: 'https://buy.stripe.com/7sY5kD8LUfoOgg10Dt4Rq0m', about: 'Looking straight up into a tree in bloom.' },
-  { no: 'BPC–011', title: 'Foliage', type: 'Print', inks: ['Scarlet', 'Purple'], size: '5.5 × 8.5 in', frame: '8 × 10 in, with a mat', pages: '', edition: '?', paper: 'Speckletone, 80 lb', year: '2026', price: '$45', framed: '', status: 'available',
-    image: 'images/foliage.jpg', layers: ['images/layers/foliage-1.webp', 'images/layers/foliage-2.webp'], detail: '', buy: 'https://buy.stripe.com/3cIaEX1js1xYaVH85V4Rq0e', about: 'Fallen petals, from a 2019 photo. Purple printed over Scarlet.' },
-  { no: 'BPC–012', title: 'Flowers 4', type: 'Print', inks: ['Aqua', 'Scarlet', 'Sunflower', 'Violet'], size: '8.5 × 5.5 in', frame: '8 × 10 in, with a mat', pages: '', edition: '?', paper: 'Speckletone, 80 lb', year: '2026', price: '$45', framed: '', status: 'available',
-    image: 'images/flowers-4.jpg', layers: ['images/layers/flowers-4-1.webp', 'images/layers/flowers-4-2.webp', 'images/layers/flowers-4-3.webp', 'images/layers/flowers-4-4.webp'], detail: '', buy: 'https://buy.stripe.com/3cIfZh9PYa4u8Nzfyn4Rq0f', about: 'White flowers over red, violet and blue.' },
+  { no: 'BPC–011', title: 'Foliage', type: 'Print', inks: ['Scarlet', 'Purple'], size: '8 × 10 in', frame: '8 × 10 in', pages: '', edition: '50', paper: 'Speckletone, 80 lb', year: '2026', price: '$28', framed: '', status: 'preorder',
+    image: 'images/foliage.jpg', layers: ['images/layers/foliage-1.webp', 'images/layers/foliage-2.webp'], detail: '', buy: '', about: 'Fallen petals, from a 2019 photo. Purple printed over Scarlet.' },
+  { no: 'BPC–012', title: 'Flowers 4', type: 'Print', inks: ['Aqua', 'Scarlet', 'Sunflower', 'Violet'], size: '10 × 8 in', frame: '8 × 10 in', pages: '', edition: '50', paper: 'Speckletone, 80 lb', year: '2026', price: '$28', framed: '', status: 'preorder',
+    image: 'images/flowers-4.jpg', layers: ['images/layers/flowers-4-1.webp', 'images/layers/flowers-4-2.webp', 'images/layers/flowers-4-3.webp', 'images/layers/flowers-4-4.webp'], detail: '', buy: '', about: 'White flowers over red, violet and blue.' },
   { no: 'BPC–013', title: 'Dark Water', type: 'Postcard', inks: ['Sunflower', 'Fluorescent Pink', 'Blue', 'Black'], size: '4 × 6 in', frame: '4 × 6 in', pages: '', edition: '', paper: 'Speckletone, 80 lb', year: '2026', price: '$8', framed: '', status: 'available',
     image: 'images/dark-water.jpg', layers: ['images/layers/dark-water-1.webp', 'images/layers/dark-water-2.webp', 'images/layers/dark-water-3.webp', 'images/layers/dark-water-4.webp'], detail: '', buy: 'https://buy.stripe.com/28E5kDfaidgGbZLgCr4Rq0n', about: 'Water in the evening, almost black, with a little light on the ripples.' },
-  { no: 'BPC–014', title: 'Blue Water', type: 'Print', inks: ['Aqua', 'Cornflower', 'Kelly Green'], size: '11 × 17 in', frame: '11 × 17 in', pages: '', edition: '?', paper: 'Speckletone, 80 lb', year: '2026', price: '$45', framed: '', status: 'available',
+  { no: 'BPC–014', title: 'Blue Water', type: 'Print', inks: ['Aqua', 'Cornflower', 'Kelly Green'], size: '11 × 17 in', frame: '11 × 17 in', pages: '', edition: '25', paper: 'Speckletone, 80 lb', year: '2026', price: '$45', framed: '', status: 'preorder',
     image: 'images/blue-water.jpg', layers: ['images/layers/blue-water-1.webp', 'images/layers/blue-water-2.webp', 'images/layers/blue-water-3.webp'], detail: '', buy: 'https://buy.stripe.com/dRm6oHgem1xYgg11Hx4Rq0h', about: 'Light on the bottom of a swimming pool.' }
 ];
 
