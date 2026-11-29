@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://jon-goldman.github.io/backyard-press-club/sitemap.xml
