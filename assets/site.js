@@ -146,7 +146,7 @@
   function setOf(w) { return (window.BPC_SETS || []).filter(function (x) { return x.items.indexOf(w.no) !== -1; })[0]; }
   function optionsOf(w) {
     var out = formatsOf(w), set = setOf(w);
-    if (set) out.push({ label: set.title, size: 'All ' + set.items.length + ', one of each', price: set.price, buy: set.buy, ship: true, freeShip: true });
+    if (set) out.push({ label: set.title, size: 'All ' + set.items.length + ', one of each', price: set.price, buy: set.buy, ship: true, freeShip: set.shipping !== 'flat' });
     return out;
   }
   function buyButtons(w, sold, soldNote) {
@@ -285,12 +285,12 @@
             return '<a class="set-card" href="' + pageUrl(w) + '" title="' + esc(w.title) + '"><img src="' + esc(sized(w.image, 480)) + '"' + dims(sized(w.image, 480)) + ' alt="' + esc(w.title) + '" loading="lazy" decoding="async"></a>';
           }).join('') + '</div>' +
           '<div class="set-text">' +
-            '<div><span class="mono mute">Set · ' + items.length + ' postcards</span><h2 class="display">' + esc(set.title) + '</h2>' +
+            '<div><span class="mono mute">Set · ' + items.length + ' ' + esc(set.unit || 'postcards') + '</span><h2 class="display">' + esc(set.title) + '</h2>' +
             '<p>' + esc(set.about) + '</p></div>' +
             '<div class="set-buy">' + (set.buy
               ? '<a class="btn" href="' + esc(set.buy) + '" rel="noopener">Buy the set · ' + esc(set.price) + '</a>'
               : '<span class="btn" aria-disabled="true">Buy the set · ' + esc(set.price) + '</span>') +
-            '<span class="mono mute">' + (set.buy ? 'Free US shipping. Checkout by Stripe.' : 'Free US shipping. Checkout opens soon.') + '</span></div>' +
+            '<span class="mono mute">' + (set.shipping === 'flat' ? '$8 flat shipping in the US.' : 'Free US shipping.') + (set.buy ? ' Checkout by Stripe.' : ' Checkout opens soon.') + '</span></div>' +
           '</div>' +
         '</section>');
       index.insertAdjacentHTML('beforeend',
