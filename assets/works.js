@@ -95,6 +95,26 @@ window.BPC_WORKS = [
     image: 'images/blue-water.jpg', layers: ['images/layers/blue-water-1.webp', 'images/layers/blue-water-2.webp', 'images/layers/blue-water-3.webp'], detail: '', buy: 'https://buy.stripe.com/dRm6oHgem1xYgg11Hx4Rq0h', about: 'Light on the bottom of a swimming pool.' }
 ];
 
+/* Shop order (Nov 29, Jon: "put the best pieces first"): catalog numbers, best first.
+   The Shop shows works in this order; anything not listed follows, newest first.
+   Sold-out works still move to the end. To reorder, move the numbers around. */
+window.BPC_SHOP_ORDER = [
+  'BPC–001', // Green Water
+  'BPC–002', // Tree Composition, Sunflower and Bright Red (first run sold out at the fair)
+  'BPC–005', // Matador
+  'BPC–014', // Blue Water
+  'BPC–003', // Tree Composition, Purple and Fluorescent Pink
+  'BPC–012', // Flowers 4
+  'BPC–004', // Tree Composition, Kelly Green and Teal
+  'BPC–011', // Foliage
+  'BPC–010', // Flowers Up (postcards from here)
+  'BPC–006', // Water Stone Gradient
+  'BPC–013', // Dark Water
+  'BPC–007', // Sparkle
+  'BPC–008', // Seeing Through Trees
+  'BPC–009'  // Rainbowburn
+];
+
 /* Sets: several works sold together on one Stripe Payment Link (Nov 28, Jon approved).
    items   catalog numbers in the set
    buy     the set's Payment Link (leave "" until it exists) */
