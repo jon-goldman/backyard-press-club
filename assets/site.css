@@ -54,6 +54,8 @@ button { font: inherit; color: inherit; }
 .display { font-family: var(--display); font-weight: 600; font-stretch: 100%; letter-spacing: -.02em; text-wrap: balance; }
 .mono { font-family: var(--mono); font-size: var(--t-label); letter-spacing: 0; }
 .mute { color: var(--mute); }
+/* Visually hidden, still read by screen readers. */
+.vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .skip { position: absolute; left: -9999px; }
 .skip:focus { left: 16px; top: 16px; background: var(--paper); padding: 8px 12px; z-index: 20; }
 
@@ -338,15 +340,21 @@ dialog.quick::backdrop { background: rgba(17,17,17,.32); }
    smaller than an 11 × 17 print. --s is the long side over 17 in, set by the shop script. */
 .plate.has-photo { height: auto; min-height: 0; padding: 72px 40px 72px; }
 .plate.has-photo .photo img { max-height: calc((100vh - 200px) * var(--s, 1)); max-width: calc(80% * var(--s, 1) + 20%); width: auto; }
+/* Centred (Nov 29): the picture can come out narrower than its frame, so centre it there instead of sitting on the left. */
+.plate.has-photo .photo img { margin-inline: auto; }
 .mat.has-photo { position: relative; }
 .mat.has-photo .photo { position: absolute; inset: 24px; display: flex; align-items: center; justify-content: center; }
 .mat.has-photo .photo img { max-width: 100%; max-height: 100%; width: auto; height: auto; }
 .ql .pic.has-photo { padding: 32px; }
 .ql .pic.has-photo .photo img { max-height: 70vh; width: auto; }
+/* Until a print's picture arrives, hold roughly its space, so the browser only fetches the
+   pictures near the screen (the rest wait until you scroll). --ar is width over height. */
+.plate.has-photo .photo img.ld[style*="--ar"] { width: calc((100vh - 200px) * var(--s, 1) * var(--ar)); }
 @media (max-width: 960px) {
   .plate.has-photo { aspect-ratio: auto; padding: 32px 16px 14px; }
   .plate.has-photo .photo { width: 100%; display: flex; justify-content: center; }
   .plate.has-photo .photo img { max-height: calc(70vh * (.3 + .7 * var(--s, 1))); max-width: calc(100% * (.4 + .6 * var(--s, 1))); }
+  .plate.has-photo .photo img.ld[style*="--ar"] { width: min(calc(100% * (.4 + .6 * var(--s, 1))), calc(70vh * (.3 + .7 * var(--s, 1)) * var(--ar))); }
 }
 .work:hover .display, .work:focus-visible .display { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 

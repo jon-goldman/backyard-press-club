@@ -41,7 +41,7 @@
     opts = opts || {};
     var inner = '';
     if (w.image) {
-      inner += '<img src="' + esc(w.image) + '" alt="" loading="lazy">';
+      inner += '<img src="' + esc(sized(w.image, 480)) + '"' + dims(sized(w.image, 480)) + ' alt="" loading="lazy" decoding="async">';
     } else {
       var L = LAYOUTS[i % LAYOUTS.length];
       inner += '<span class="shape s1" style="' + L[0] + ';background:' + hex(w.inks[0]) + '"></span>';
@@ -51,11 +51,31 @@
     return '<span class="sheet" aria-hidden="true">' + inner + '</span>';
   }
 
+  // Smaller copies of each scan (made by tools/build.py; the folder is the long side in px) for the shop and catalog, so phones
+  // don't download the full 1600px scan for a thumbnail. The print page and quick look keep the full scan.
+  function sized(src, px) {
+    var m = String(src).match(/^images\/([^/]+\.jpe?g)$/i);
+    return m ? 'images/' + px + '/' + m[1] : src;
+  }
+  // Width and height from works.js, so the page keeps room for a picture before it loads.
+  function dims(src) {
+    var d = (window.BPC_IMAGE_SIZES || {})[src];
+    return d ? ' width="' + d[0] + '" height="' + d[1] + '" style="--ar:' + (d[0] / d[1]).toFixed(4) + '"' : '';
+  }
+  // If a smaller copy hasn't been made yet, fall back to the full scan.
+  document.addEventListener('error', function (e) {
+    var im = e.target;
+    if (im.tagName !== 'IMG') return;
+    var full = String(im.getAttribute('src')).replace(/^images\/(480|1200)\//, 'images/');
+    if (full !== im.getAttribute('src')) im.src = full;
+  }, true);
+
   function inksText(w) { return w.inks.length ? w.inks.join(', ') : '[Inks]'; }
 
   // A real photo of the print, shown whole. On hover it lifts slightly off the mat.
-  function photo(w) {
-    return '<span class="photo" aria-hidden="true"><img src="' + esc(w.image) + '" alt="" loading="lazy"></span>';
+  function photo(w, opts) {
+    var src = opts && opts.full ? w.image : sized(w.image, 1200);
+    return '<span class="photo" aria-hidden="true"><img src="' + esc(src) + '"' + dims(src) + ' alt="" loading="lazy" decoding="async"></span>';
   }
   function picture(w, i, opts) { return w.image ? photo(w, opts) : sheet(w, i, opts); }
 
@@ -160,7 +180,7 @@
     var size = esc(w.size) + (w.pages ? ' · ' + esc(w.pages) : '');
     d.innerHTML =
       '<div class="ql">' +
-        '<div class="pic' + (w.image ? ' has-photo' : '') + '">' + picture(w, idx, { noDetail: true }) + '</div>' +
+        '<div class="pic' + (w.image ? ' has-photo' : '') + '">' + picture(w, idx, { noDetail: true, full: true }) + '</div>' +
         '<div class="body">' +
           '<div class="top"><span class="mono mute">' + esc(w.no) + ' · ' + esc(w.type) + '</span>' +
           '<button type="button" class="close" data-close>Close</button></div>' +
@@ -180,6 +200,7 @@
       '</div>';
     if (!d.open) d.showModal();
     history.replaceState(null, '', '#' + slug(w.no));
+    countEvent('quick-look-' + pageName(w), 'Quick look: ' + w.title + (w.colorway ? ', ' + w.colorway : ''));
   }
 
   function bindQuick(root) {
@@ -217,14 +238,19 @@
   function shop(root) {
     var index = root.querySelector('[data-index]');
     var prints = root.querySelector('[data-prints]');
-    // Newest first, with sold-out works moved to the end so the shop opens on something you can buy.
-    var all = WORKS.map(function (w, i) { return i; }).reverse();
+    // Best first (BPC_SHOP_ORDER in works.js), then any work not listed, newest first.
+    // Sold-out works move to the end so the shop opens on something you can buy.
+    var ranked = (window.BPC_SHOP_ORDER || []).map(function (no) {
+      for (var j = 0; j < WORKS.length; j++) if (WORKS[j].no === no) return j;
+      return -1;
+    }).filter(function (j, k, a) { return j >= 0 && a.indexOf(j) === k; });
+    var all = ranked.concat(WORKS.map(function (w, i) { return i; }).reverse().filter(function (i) { return ranked.indexOf(i) < 0; }));
     var order = all.filter(function (i) { return !isSold(WORKS[i]); })
       .concat(all.filter(function (i) { return isSold(WORKS[i]); }));
 
     index.insertAdjacentHTML('beforeend', order.map(function (i) {
       var w = WORKS[i], sold = isSold(w);
-      return '<a role="listitem" class="index-row' + (sold ? ' is-sold' : '') + '" href="#' + slug(w.no) + '-print" data-jump="' + i + '">' +
+      return '<a class="index-row' + (sold ? ' is-sold' : '') + '" href="#' + slug(w.no) + '-print" data-jump="' + i + '">' +
         '<span class="no">' + esc(w.no) + '</span>' +
         // Design polish 3 (Nov 28): colorways show as ink dots so every row stays one line.
         '<span class="t"><span class="tt">' + esc(w.title) + '</span>' + (w.colorway ? '<span class="sr">, ' + esc(w.colorway) + '</span><span class="dots" aria-hidden="true" title="' + esc(w.colorway) + '">' + (w.inks || []).map(function (n) { return '<i style="background:' + hex(n) + '"></i>'; }).join('') + '</span>' : '') + '</span>' +
@@ -256,7 +282,7 @@
       prints.insertAdjacentHTML('beforeend',
         '<section class="set-plate" id="' + esc(set.id) + '" aria-label="' + esc(set.title) + '">' +
           '<div class="set-cards">' + shown.map(function (w) {
-            return '<a class="set-card" href="' + pageUrl(w) + '" title="' + esc(w.title) + '"><img src="' + esc(w.image) + '" alt="' + esc(w.title) + '" loading="lazy"></a>';
+            return '<a class="set-card" href="' + pageUrl(w) + '" title="' + esc(w.title) + '"><img src="' + esc(sized(w.image, 480)) + '"' + dims(sized(w.image, 480)) + ' alt="' + esc(w.title) + '" loading="lazy" decoding="async"></a>';
           }).join('') + '</div>' +
           '<div class="set-text">' +
             '<div><span class="mono mute">Set · ' + items.length + ' postcards</span><h2 class="display">' + esc(set.title) + '</h2>' +
@@ -268,7 +294,7 @@
           '</div>' +
         '</section>');
       index.insertAdjacentHTML('beforeend',
-        '<a role="listitem" class="index-row" href="#' + esc(set.id) + '" data-row="' + esc(set.id) + '"><span class="no">Set</span><span class="t">' + esc(set.title) + '</span><span class="p">' + esc(set.price) + '</span></a>');
+        '<a class="index-row" href="#' + esc(set.id) + '" data-row="' + esc(set.id) + '"><span class="no">Set</span><span class="t">' + esc(set.title) + '</span><span class="p">' + esc(set.price) + '</span></a>');
     });
 
     // Index rows scroll the right column to their print instead of jumping the page.
@@ -376,10 +402,13 @@
 
 
   /* ---------- One print's page (print.html?no=bpc-002) ---------- */
-  function pageUrl(w) { return 'print.html?no=' + slug(w.no); }
+  // Each print has its own page at prints/<name>.html (made by tools/build.py from print.html),
+  // so a shared link shows that print's picture and title. <name> is the scan's file name.
+  function pageName(w) { var m = String(w.image || '').match(/([^/]+)\.[a-z]+$/i); return m ? m[1] : slug(w.no); }
+  function pageUrl(w) { return 'prints/' + pageName(w) + '.html'; }
 
   function printPage(root) {
-    var want = (new URLSearchParams(location.search).get('no') || '').toLowerCase();
+    var want = (new URLSearchParams(location.search).get('no') || root.getAttribute('data-no') || '').toLowerCase();
     var idx = -1;
     for (var i = 0; i < WORKS.length; i++) if (slug(WORKS[i].no) === want) idx = i;
     if (idx === -1) {
@@ -643,9 +672,50 @@
     });
   }
 
+  /* ---------- Visitor stats (GoatCounter: free, no cookies, no banner; code in works.js) ---------- */
+  // Counts page views, plus two events: opening a print's quick look, and clicking a Buy button.
+  function stats() {
+    var code = window.BPC_GOATCOUNTER || '';
+    if (!code) return;
+    var s = document.createElement('script');
+    s.async = true;
+    s.src = 'https://gc.zgo.at/count.js';
+    s.setAttribute('data-goatcounter', 'https://' + code + '.goatcounter.com/count');
+    s.onload = function () { waiting.splice(0).forEach(function (ev) { countEvent(ev[0], ev[1]); }); };
+    document.head.appendChild(s);
+  }
+  var waiting = [];
+  function countEvent(path, title) {
+    if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: path, title: title, event: true });
+    else if (window.BPC_GOATCOUNTER) waiting.push([path, title]);
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href*="buy.stripe.com"]');
+    if (!a) return;
+    var box = a.closest('[data-fmt-box]'), set = a.closest('.set-plate');
+    var w = box ? WORKS[Number(box.getAttribute('data-fmt-box'))] : null;
+    var picked = box && box.querySelector('.fmt input:checked');
+    var f = w ? optionsOf(w)[picked ? Number(picked.value) : 0] : null;
+    if (w) countEvent('buy-' + pageName(w) + (f ? '-' + slug(f.label) : ''), 'Buy: ' + w.title + (w.colorway ? ', ' + w.colorway : '') + (f ? ' (' + f.label + ')' : ''));
+    else if (set) countEvent('buy-' + set.id, 'Buy: ' + (set.getAttribute('aria-label') || set.id));
+  });
+
+  // An old or mistyped print address (prints/<name>.html with no page yet) goes to the
+  // print's page by number instead of the 404 page.
+  function rescueMissing() {
+    var m = location.pathname.match(/\/prints\/([^/]+)\.html$/);
+    if (!m) return false;
+    for (var i = 0; i < WORKS.length; i++) {
+      if (pageName(WORKS[i]) === m[1]) { location.replace('print.html?no=' + slug(WORKS[i].no)); return true; }
+    }
+    return false;
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
-    signup();
     var page = document.body.getAttribute('data-page');
+    if (page === 'missing' && rescueMissing()) return;
+    stats();
+    signup();
     if (page === 'shop') shop(document);
     if (page === 'catalog') catalogue(document);
     if (page === 'printing') inkPicker(document);

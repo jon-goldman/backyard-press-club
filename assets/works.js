@@ -52,6 +52,11 @@ window.BPC_INKS = {
    Leave "" until it exists; the signup shows as "coming soon". */
 window.BPC_SIGNUP_FORM = '10253741';
 
+/* Visitor stats: the site code of a free GoatCounter account (goatcounter.com, no cookies,
+   no banner needed). For https://backyardpressclub.goatcounter.com the code is "backyardpressclub".
+   Leave "" and nothing is counted. */
+window.BPC_GOATCOUNTER = '';
+
 window.BPC_DRUMS = ['Teal', 'Sunflower', 'Bright Red', 'Scarlet', 'Kelly Green', 'Aqua', 'Blue', 'Purple', 'Black'];
 
 /* Every work is a collaboration between Ezgi Eyigor and Jon Goldman, so there is no per-print artist. */
@@ -90,6 +95,26 @@ window.BPC_WORKS = [
     image: 'images/blue-water.jpg', layers: ['images/layers/blue-water-1.webp', 'images/layers/blue-water-2.webp', 'images/layers/blue-water-3.webp'], detail: '', buy: 'https://buy.stripe.com/dRm6oHgem1xYgg11Hx4Rq0h', about: 'Light on the bottom of a swimming pool.' }
 ];
 
+/* Shop order (Nov 29, Jon: "put the best pieces first"): catalog numbers, best first.
+   The Shop shows works in this order; anything not listed follows, newest first.
+   Sold-out works still move to the end. To reorder, move the numbers around. */
+window.BPC_SHOP_ORDER = [
+  'BPC–001', // Green Water
+  'BPC–002', // Tree Composition, Sunflower and Bright Red (first run sold out at the fair)
+  'BPC–005', // Matador
+  'BPC–014', // Blue Water
+  'BPC–003', // Tree Composition, Purple and Fluorescent Pink
+  'BPC–012', // Flowers 4
+  'BPC–004', // Tree Composition, Kelly Green and Teal
+  'BPC–011', // Foliage
+  'BPC–010', // Flowers Up (postcards from here)
+  'BPC–006', // Water Stone Gradient
+  'BPC–013', // Dark Water
+  'BPC–007', // Sparkle
+  'BPC–008', // Seeing Through Trees
+  'BPC–009'  // Rainbowburn
+];
+
 /* Sets: several works sold together on one Stripe Payment Link (Nov 28, Jon approved).
    items   catalog numbers in the set
    buy     the set's Payment Link (leave "" until it exists) */
@@ -99,3 +124,7 @@ window.BPC_SETS = [
     about: 'All six postcards, one of each. Free shipping in the US.',
     buy: 'https://buy.stripe.com/9B6fZh5zI3G6gg12LB4Rq0o' }
 ];
+
+/* Image sizes in pixels (made by tools/build.py, do not edit by hand) */
+window.BPC_IMAGE_SIZES = { "images/green-water.jpg": [1039, 1600], "images/1200/green-water.jpg": [779, 1200], "images/480/green-water.jpg": [312, 480], "images/tree-sunflower-red.jpg": [1065, 1600], "images/1200/tree-sunflower-red.jpg": [799, 1200], "images/480/tree-sunflower-red.jpg": [320, 480], "images/tree-purple-pink.jpg": [1066, 1600], "images/1200/tree-purple-pink.jpg": [800, 1200], "images/480/tree-purple-pink.jpg": [320, 480], "images/tree-green-teal.jpg": [1065, 1600], "images/1200/tree-green-teal.jpg": [799, 1200], "images/480/tree-green-teal.jpg": [320, 480], "images/matador.jpg": [1600, 1032], "images/1200/matador.jpg": [1200, 774], "images/480/matador.jpg": [480, 310], "images/water-stone-gradient.jpg": [1037, 1600], "images/1200/water-stone-gradient.jpg": [778, 1200], "images/480/water-stone-gradient.jpg": [311, 480], "images/sparkle.jpg": [1018, 1600], "images/1200/sparkle.jpg": [764, 1200], "images/480/sparkle.jpg": [305, 480], "images/seeing-through-trees.jpg": [1032, 1600], "images/1200/seeing-through-trees.jpg": [774, 1200], "images/480/seeing-through-trees.jpg": [310, 480], "images/rainbowburn.jpg": [1600, 1036], "images/1200/rainbowburn.jpg": [1200, 777], "images/480/rainbowburn.jpg": [480, 311], "images/flowers-up.jpg": [1600, 1037], "images/1200/flowers-up.jpg": [1200, 778], "images/480/flowers-up.jpg": [480, 311], "images/foliage.jpg": [1024, 1600], "images/1200/foliage.jpg": [768, 1200], "images/480/foliage.jpg": [307, 480], "images/flowers-4.jpg": [1600, 1041], "images/1200/flowers-4.jpg": [1200, 781], "images/480/flowers-4.jpg": [480, 312], "images/dark-water.jpg": [1032, 1600], "images/1200/dark-water.jpg": [774, 1200], "images/480/dark-water.jpg": [310, 480], "images/blue-water.jpg": [1036, 1600], "images/1200/blue-water.jpg": [777, 1200], "images/480/blue-water.jpg": [311, 480] };
+/* /image sizes */
