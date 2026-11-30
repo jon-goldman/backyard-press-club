@@ -52,13 +52,13 @@ The signup in the footer adds people to the free Mailchimp audience "Backyard Pr
 - See who signed up in Mailchimp under Audience → All contacts.
 - Moved from Kit on Nov 29 (Kit's confirmation email landed in spam and didn't look like ours).
 
-## Your own domain
-Once the domain is bought:
-1. Add a file named `CNAME` at the root containing just the domain, e.g. `backyardpressclub.com`.
-2. At the domain registrar, add four `A` records for the bare domain pointing to GitHub Pages
-   (185.199.108.153, 185.199.109.153, 185.199.110.153, 185.199.111.153) and a `CNAME` record
-   for `www` pointing to `jon-goldman.github.io`.
-3. In the repo, Settings → Pages → Custom domain, enter the domain, wait for the check, then tick "Enforce HTTPS".
-4. Change `SITE` at the top of `tools/build.py` to the new address and run it, so link previews,
-   the sitemap and search results use the domain.
-All links on the site are relative, so nothing else needs to change.
+## Domain
+The site lives at https://backyardpress.club (bought on Porkbun, Nov 29 2026). The old
+jon-goldman.github.io/backyard-press-club address forwards there automatically.
+- `CNAME` at the root holds the domain. Don't delete it, or GitHub Pages drops the domain.
+- DNS at Porkbun: four `A` records for the bare domain (185.199.108.153, 185.199.109.153,
+  185.199.110.153, 185.199.111.153), four `AAAA` records (2606:50c0:8000::153, 2606:50c0:8001::153,
+  2606:50c0:8002::153, 2606:50c0:8003::153) and a `CNAME` for `www` pointing to `jon-goldman.github.io`.
+- HTTPS: repo Settings → Pages → "Enforce HTTPS" is ticked.
+- `SITE` at the top of `tools/build.py` is the domain, so link previews, the sitemap and search
+  results use it. All links on the site are relative, so nothing else needs to change.
