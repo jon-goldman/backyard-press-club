@@ -35,6 +35,8 @@ each print's quick look, and clicks on Buy buttons. To turn it on:
 1. Sign up at goatcounter.com and pick a code, e.g. `backyardpressclub` (the dashboard is then
    backyardpressclub.goatcounter.com).
 2. Put the code in `BPC_GOATCOUNTER` in `assets/works.js`.
+
+Connected Nov 29 to the `backyardpressclub` account: https://backyardpressclub.goatcounter.com
 Visits from your own computer while testing locally aren't counted.
 
 ## Hosting
