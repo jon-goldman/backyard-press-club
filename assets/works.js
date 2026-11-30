@@ -48,14 +48,14 @@ window.BPC_INKS = {
 };
 
 /* Inks shown in the picker on the Riso printing page. */
-/* Email signup: the form ID of a free Kit form (kit.com, free up to 10,000 subscribers).
-   Leave "" until it exists; the signup shows as "coming soon". */
-window.BPC_SIGNUP_FORM = '10253741';
+/* Email signup: the free Mailchimp audience "Backyard Press Club" (single opt-in, so no
+   confirmation email). Address from Audience → Signup forms → Embedded form; "" shows "coming soon". */
+window.BPC_SIGNUP_FORM = 'https://github.us19.list-manage.com/subscribe/post?u=09948760c456d0d89e0197565&id=e2750c99cb';
 
 /* Visitor stats: the site code of a free GoatCounter account (goatcounter.com, no cookies,
    no banner needed). For https://backyardpressclub.goatcounter.com the code is "backyardpressclub".
    Leave "" and nothing is counted. */
-window.BPC_GOATCOUNTER = '';
+window.BPC_GOATCOUNTER = 'backyardpressclub';
 
 window.BPC_DRUMS = ['Teal', 'Sunflower', 'Bright Red', 'Scarlet', 'Kelly Green', 'Aqua', 'Blue', 'Purple', 'Black'];
 
@@ -72,8 +72,8 @@ window.BPC_WORKS = [
     image: 'images/tree-purple-pink.jpg', photo: 'images/photos/tree-purple-pink.jpg', layers: ['images/layers/tree-purple-pink-1.webp', 'images/layers/tree-purple-pink-2.webp'], detail: 'images/tree-purple-pink-detail.jpg', buy: 'https://buy.stripe.com/7sY4gzbY62C2e7Tdqf4Rq02', buyFramed: 'https://buy.stripe.com/14AbJ15zI6SibZL85V4Rq06', about: TREE_ABOUT },
   { no: 'BPC–004', title: 'Untitled (Tree Composition)', type: 'Print', inks: ['Kelly Green', 'Teal'], size: '10 × 15 in', frame: '11 × 17 in', pages: '', edition: '50', paper: 'Speckletone, 80 lb', year: '2026', price: '$45', framed: '$95', status: 'available',
     image: 'images/tree-green-teal.jpg', photo: 'images/photos/tree-green-teal.jpg', layers: ['images/layers/tree-green-teal-1.webp', 'images/layers/tree-green-teal-2.webp'], detail: 'images/tree-green-teal-detail.jpg', buy: 'https://buy.stripe.com/7sY6oHgem4Ka0h3fyn4Rq03', buyFramed: 'https://buy.stripe.com/5kQdR9d2aekKbZL3PF4Rq07', about: TREE_ABOUT },
-  { no: 'BPC–005', title: 'Matador', type: 'Print', inks: ['Scarlet', 'Purple', 'Black'], size: '15 × 10.5 in', frame: '11 × 17 in', pages: '', edition: '25', paper: 'Speckletone, 80 lb', year: '2026', price: '$45', framed: '$95', status: 'available',
-    image: 'images/matador.jpg', layers: ['images/layers/matador-1.webp', 'images/layers/matador-2.webp', 'images/layers/matador-3.webp'], photo: 'images/photos/matador.jpg', detail: 'images/matador-detail.jpg', buy: 'https://buy.stripe.com/cNi6oHaU26SifbXcmb4Rq08', buyFramed: 'https://buy.stripe.com/bJe14n6DM3G62pbae34Rq0A',
+  { no: 'BPC–005', title: 'Matador', type: 'Print', inks: ['Scarlet', 'Purple', 'Black'], size: '15 × 10.5 in', frame: '11 × 17 in', pages: '', edition: '25', paper: 'Speckletone, 80 lb', year: '2026', price: '$45', framed: '$120', status: 'available',
+    image: 'images/matador.jpg', layers: ['images/layers/matador-1.webp', 'images/layers/matador-2.webp', 'images/layers/matador-3.webp'], photo: 'images/photos/matador.jpg', detail: 'images/matador-detail.jpg', buy: 'https://buy.stripe.com/cNi6oHaU26SifbXcmb4Rq08', buyFramed: 'https://buy.stripe.com/28E5kDfai90qe7T0Dt4Rq0B',
     about: 'A bullfight, from an old family photo that was last printed in 2003. We left in the seams from the old scan.' },
   { no: 'BPC–006', title: 'Water Stone Gradient', type: 'Postcard', inks: ['Fluorescent Pink', 'Black', 'Blue', 'Sunflower'], size: '4 × 6 in', frame: '4 × 6 in', pages: '', edition: '', paper: 'Speckletone, 80 lb', year: '2026', price: '$5', framed: '', status: 'available',
     image: 'images/water-stone-gradient.jpg', layers: ['images/layers/water-stone-gradient-1.webp', 'images/layers/water-stone-gradient-2.webp', 'images/layers/water-stone-gradient-3.webp', 'images/layers/water-stone-gradient-4.webp'], detail: '', buy: 'https://buy.stripe.com/7sY28rd2a1xY8Nzbi74Rq0p', about: 'A narrow cove between two cliffs. The water goes from dark blue to pale green over the rocks.' },

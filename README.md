@@ -35,6 +35,8 @@ each print's quick look, and clicks on Buy buttons. To turn it on:
 1. Sign up at goatcounter.com and pick a code, e.g. `backyardpressclub` (the dashboard is then
    backyardpressclub.goatcounter.com).
 2. Put the code in `BPC_GOATCOUNTER` in `assets/works.js`.
+
+Connected Nov 29 to the `backyardpressclub` account: https://backyardpressclub.goatcounter.com
 Visits from your own computer while testing locally aren't counted.
 
 ## Hosting
@@ -44,12 +46,11 @@ Any static host works (Netlify, Cloudflare Pages, GitHub Pages). Upload this fol
 GitHub Pages serves the `main` branch as is (Settings → Pages → Deploy from a branch → `main` / root). Every merge to `main` updates the live site in a minute or two.
 
 ## Email signup
-The signup in the footer posts to a free Kit form (kit.com, free up to 10,000 subscribers, no monthly fee).
-1. Make a free Kit account, then Grow → Landing pages & forms → New → Form → Inline.
-2. Copy the form's number from its embed code (`app.kit.com/forms/1234567/...`).
-3. Paste it into `BPC_SIGNUP_FORM` in `assets/works.js`. Until then the form shows as "coming soon".
-
-Connected Nov 28 to the Backyard Press Club Kit account, form 10253741. Kit sends each new subscriber a confirmation email; the subscriber list is in Kit under Grow → Subscribers.
+The signup in the footer adds people to the free Mailchimp audience "Backyard Press Club" (free up to 500 contacts and 1,000 sends a month).
+- It's single opt-in: no confirmation email. The first email anyone gets is one you send.
+- The form address is `BPC_SIGNUP_FORM` in `assets/works.js` (Mailchimp → Audience → Signup forms → Embedded form shows it). Set it to "" to show "coming soon".
+- See who signed up in Mailchimp under Audience → All contacts.
+- Moved from Kit on Nov 29 (Kit's confirmation email landed in spam and didn't look like ours).
 
 ## Your own domain
 Once the domain is bought:
