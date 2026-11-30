@@ -48,9 +48,9 @@ window.BPC_INKS = {
 };
 
 /* Inks shown in the picker on the Riso printing page. */
-/* Email signup: the form ID of a free Kit form (kit.com, free up to 10,000 subscribers).
-   Leave "" until it exists; the signup shows as "coming soon". */
-window.BPC_SIGNUP_FORM = '10253741';
+/* Email signup: the free Mailchimp audience "Backyard Press Club" (single opt-in, so no
+   confirmation email). Address from Audience → Signup forms → Embedded form; "" shows "coming soon". */
+window.BPC_SIGNUP_FORM = 'https://github.us19.list-manage.com/subscribe/post?u=09948760c456d0d89e0197565&id=e2750c99cb';
 
 /* Visitor stats: the site code of a free GoatCounter account (goatcounter.com, no cookies,
    no banner needed). For https://backyardpressclub.goatcounter.com the code is "backyardpressclub".
