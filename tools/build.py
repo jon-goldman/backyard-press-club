@@ -29,7 +29,7 @@ import sys
 
 from PIL import Image, ImageFilter
 
-SITE = 'https://jon-goldman.github.io/backyard-press-club/'
+SITE = 'https://backyardpress.club/'
 NAME = 'Backyard Press Club'
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
