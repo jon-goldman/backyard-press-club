@@ -55,7 +55,7 @@ window.BPC_SIGNUP_FORM = '10253741';
 /* Visitor stats: the site code of a free GoatCounter account (goatcounter.com, no cookies,
    no banner needed). For https://backyardpressclub.goatcounter.com the code is "backyardpressclub".
    Leave "" and nothing is counted. */
-window.BPC_GOATCOUNTER = '';
+window.BPC_GOATCOUNTER = 'backyardpressclub';
 
 window.BPC_DRUMS = ['Teal', 'Sunflower', 'Bright Red', 'Scarlet', 'Kelly Green', 'Aqua', 'Blue', 'Purple', 'Black'];
 
