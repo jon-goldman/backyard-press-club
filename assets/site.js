@@ -616,47 +616,47 @@
     });
   }
 
-  /* ---------- Email signup (free Kit form; id in works.js) ---------- */
+  /* ---------- Email signup (free Mailchimp audience; address in works.js) ---------- */
   function signup() {
-    var id = window.BPC_SIGNUP_FORM || '';
+    var url = window.BPC_SIGNUP_FORM || '';
+    // Mailchimp's hidden bot trap: a field named b_<u>_<id> that people leave empty.
+    var u = (url.match(/[?&]u=([^&]+)/) || [])[1], lid = (url.match(/[?&]id=([^&]+)/) || [])[1];
+    var trap = u && lid ? 'b_' + u + '_' + lid : '';
     var html = function (cls) {
-      return '<form class="signup ' + cls + '"' + (id ? ' action="https://app.kit.com/forms/' + esc(id) + '/subscriptions" method="post"' : '') + '>' +
+      return '<form class="signup ' + cls + '"' + (url ? ' action="' + esc(url) + '" method="post"' : '') + '>' +
         '<label for="su-' + cls + '">Get an email when we have new prints.</label>' +
-        '<span class="su-row"><input id="su-' + cls + '" type="email" name="email_address" required placeholder="you@example.com" autocomplete="email"' + (id ? '' : ' disabled') + '>' +
-        '<button type="submit" class="btn"' + (id ? '' : ' disabled') + '>Sign up</button></span>' +
-        (id ? '' : '<span class="mono mute">[Signup coming soon]</span>') +
+        '<span class="su-row"><input id="su-' + cls + '" type="email" name="EMAIL" required placeholder="you@example.com" autocomplete="email"' + (url ? '' : ' disabled') + '>' +
+        '<button type="submit" class="btn"' + (url ? '' : ' disabled') + '>Sign up</button></span>' +
+        (trap ? '<span aria-hidden="true" style="position:absolute;left:-5000px"><input type="text" name="' + esc(trap) + '" tabindex="-1" value=""></span>' : '') +
+        (url ? '' : '<span class="mono mute">[Signup coming soon]</span>') +
       '</form>';
     };
     var foot = document.querySelector('.site-footer .bar');
     if (foot) foot.insertAdjacentHTML('beforebegin', html('foot'));
     var side = document.querySelector('.side-foot');
     if (side) side.insertAdjacentHTML('beforebegin', html('side'));
-    if (!id) return;
-    // Kit signup (Nov 28, Jon: "It should be setup"). Send in the background so the
-    // visitor stays on the page; if that fails for any reason, fall back to a plain
-    // form post, which lands on Kit's own confirmation page.
+    if (!url) return;
+    // Mailchimp (Nov 29, replacing Kit). Its endpoints allow no cross-site reads, so post the
+    // form into a hidden frame and keep the visitor on the page. The browser checks the address
+    // format first (type="email"); Mailchimp handles the rest.
+    var n = 0;
     document.querySelectorAll('form.signup').forEach(function (f) {
-      f.addEventListener('submit', function (e) {
-        if (!window.fetch || !window.FormData) return;
-        e.preventDefault();
+      var name = 'su-frame-' + (++n);
+      var frame = document.createElement('iframe');
+      frame.name = name; frame.title = 'Signup'; frame.hidden = true; frame.tabIndex = -1;
+      f.appendChild(frame);
+      f.target = name;
+      f.addEventListener('submit', function () {
         var btn = f.querySelector('button');
         var note = f.querySelector('.su-note') || f.appendChild(document.createElement('span'));
         note.className = 'su-note mono';
         note.setAttribute('role', 'status');
         btn.disabled = true;
         note.textContent = 'Sending…';
-        fetch(f.action, { method: 'POST', body: new FormData(f), headers: { Accept: 'application/json' } })
-          .then(function (r) { return r.json(); })
-          .then(function (d) {
-            if (d && d.status === 'success') {
-              f.querySelector('.su-row').remove();
-              note.textContent = 'Thanks. Check your email to confirm.';
-            } else {
-              btn.disabled = false;
-              note.textContent = (d && d.errors && d.errors.messages && d.errors.messages[0]) || 'That didn\'t work. Check the address and try again.';
-            }
-          })
-          .catch(function () { f.submit(); });
+        frame.addEventListener('load', function () {
+          f.querySelector('.su-row').remove();
+          note.textContent = 'Thanks. You\'re on the list.';
+        }, { once: true });
       });
     });
   }
