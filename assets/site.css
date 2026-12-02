@@ -667,3 +667,7 @@ img.ld-in { transition: opacity .5s ease; }
 .qa h3 { margin: 12px 0 -10px; font-size: 15px; font-weight: 600; line-height: 1.4; }
 .qa h3:first-child { margin-top: 0; }
 .split .copy strong { font-weight: 600; }
+
+/* Placeholders (Dec 1): things still to come from Jon and Ezgi. Search for class="ph" to find them. */
+.ph { font-family: var(--mono); font-size: 12px; color: var(--mute); }
+.ph-photo { aspect-ratio: 3 / 2; background: var(--mat); display: flex; align-items: center; justify-content: center; text-align: center; padding: 16px; }
