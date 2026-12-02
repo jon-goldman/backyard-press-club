@@ -97,15 +97,15 @@ window.BPC_WORKS = [
   { no: 'BPC–014', title: 'Blue Water', type: 'Print', inks: ['Aqua', 'Cornflower', 'Kelly Green'], size: '11 × 17 in', frame: '11 × 17 in', pages: '', edition: '25', paper: 'Speckletone, 80 lb', year: '2026', price: '$45', framed: '', status: 'available',
     image: 'images/blue-water.jpg', layers: ['images/layers/blue-water-1.webp', 'images/layers/blue-water-2.webp', 'images/layers/blue-water-3.webp'], detail: '', buy: 'https://buy.stripe.com/dRm6oHgem1xYgg11Hx4Rq0h', about: 'Light on the bottom of a swimming pool.' },
   /* BPC–015 to 018 (Dec 1): the four other postcards. Inks are read from the separation file names
-     (Rounds/2026-09-20 and 2026-09-27); titles are the working names. Check both, then add the Stripe links. */
+     (Rounds/2026-09-20 and 2026-09-27); titles are the working names. Stripe links made Dec 2. */
   { no: 'BPC–015', title: 'Island at Sunset', type: 'Postcard', inks: ['Fluorescent Pink', 'Black', 'Blue', 'Sunflower'], size: '6 × 4 in', frame: '4 × 6 in', pages: '', edition: '', paper: 'Speckletone, 80 lb', year: '2026', price: '$5', framed: '', status: 'available',
-    image: 'images/island-at-sunset.jpg', photo: 'images/photos/island-at-sunset.jpg', detail: '', buy: '', about: 'A small island at sunset, with a buoy in the water in front of it.' },
+    image: 'images/island-at-sunset.jpg', photo: 'images/photos/island-at-sunset.jpg', detail: '', buy: 'https://buy.stripe.com/7sY4gz0foccC0h34TJ4Rq0C', about: 'A small island at sunset, with a buoy in the water in front of it.' },
   { no: 'BPC–016', title: 'Birdie', type: 'Postcard', inks: ['Sunflower', 'Bright Red', 'Teal', 'Purple'], size: '6 × 4 in', frame: '4 × 6 in', pages: '', edition: '', paper: 'Speckletone, 80 lb', year: '2026', price: '$5', framed: '', status: 'available',
-    image: 'images/birdie.jpg', photo: 'images/photos/birdie.jpg', detail: '', buy: '', about: 'Two small birds, face to face.' },
+    image: 'images/birdie.jpg', photo: 'images/photos/birdie.jpg', detail: '', buy: 'https://buy.stripe.com/14AaEX3rA2C22pb71R4Rq0D', about: 'Two small birds, face to face.' },
   { no: 'BPC–017', title: 'Tram', type: 'Postcard', inks: ['Sunflower', 'Bright Red', 'Teal', 'Purple'], size: '4 × 6 in', frame: '4 × 6 in', pages: '', edition: '', paper: 'Speckletone, 80 lb', year: '2026', price: '$5', framed: '', status: 'available',
-    image: 'images/tram.jpg', photo: 'images/photos/tram.jpg', detail: '', buy: '', about: 'A red tram under its wires, with a pale sky above.' },
+    image: 'images/tram.jpg', photo: 'images/photos/tram.jpg', detail: '', buy: 'https://buy.stripe.com/6oUbJ1e6eb8ye7Tae34Rq0E', about: 'A red tram under its wires, with a pale sky above.' },
   { no: 'BPC–018', title: 'Rhode Island', type: 'Postcard', inks: ['Mist', 'Bisque', 'Black', 'Mint'], size: '4 × 6 in', frame: '4 × 6 in', pages: '', edition: '', paper: 'Speckletone, 80 lb', year: '2026', price: '$5', framed: '', status: 'available',
-    image: 'images/rhode-island.jpg', photo: 'images/photos/rhode-island.jpg', detail: '', buy: '', about: 'A boardwalk over the water in Rhode Island, with one person walking at the far end.' }
+    image: 'images/rhode-island.jpg', photo: 'images/photos/rhode-island.jpg', detail: '', buy: 'https://buy.stripe.com/aFadR9aU26Si6FrgCr4Rq0F', about: 'A boardwalk over the water in Rhode Island, with one person walking at the far end.' }
 ];
 
 /* Shop order (Nov 29, Jon: "put the best pieces first"): catalog numbers, best first.
