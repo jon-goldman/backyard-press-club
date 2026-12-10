@@ -1,0 +1,137 @@
+{
+ "matador": {
+  "source": "Rounds/2026-09-27/matador (ember).scarlet-purple-black.psd",
+  "size_px": [
+   5100,
+   3300
+  ],
+  "inks": [
+   {
+    "order": 1,
+    "ink": "scarlet",
+    "file": "1-scarlet.png"
+   },
+   {
+    "order": 2,
+    "ink": "purple",
+    "file": "2-purple.png"
+   },
+   {
+    "order": 3,
+    "ink": "black",
+    "file": "3-black.png"
+   }
+  ]
+ },
+ "water-stone-gradient": {
+  "source": "Rounds/2026-09-20/water stone gradient.fluorescentpink-black-blue-sunflower.psd",
+  "size_px": [
+   1536,
+   2296
+  ],
+  "inks": [
+   {
+    "order": 1,
+    "ink": "fluorescent-pink",
+    "file": "1-fluorescent-pink.png"
+   },
+   {
+    "order": 2,
+    "ink": "black",
+    "file": "2-black.png"
+   },
+   {
+    "order": 3,
+    "ink": "blue",
+    "file": "3-blue.png"
+   },
+   {
+    "order": 4,
+    "ink": "sunflower",
+    "file": "4-sunflower.png"
+   }
+  ]
+ },
+ "seeing-through-trees": {
+  "source": "Rounds/2026-09-27/seeing through trees.sunflower-fluorescentpink-blue-black.psd",
+  "size_px": [
+   1536,
+   2316
+  ],
+  "inks": [
+   {
+    "order": 1,
+    "ink": "sunflower",
+    "file": "1-sunflower.png"
+   },
+   {
+    "order": 2,
+    "ink": "fluorescent-pink",
+    "file": "2-fluorescent-pink.png"
+   },
+   {
+    "order": 3,
+    "ink": "blue",
+    "file": "3-blue.png"
+   },
+   {
+    "order": 4,
+    "ink": "black",
+    "file": "4-black.png"
+   }
+  ]
+ },
+ "rainbowburn": {
+  "source": "Rounds/2026-09-20/rainbowburn.aqua-scarlet-sunflower-violet.psd",
+  "size_px": [
+   2296,
+   1536
+  ],
+  "inks": [
+   {
+    "order": 1,
+    "ink": "aqua",
+    "file": "1-aqua.png"
+   },
+   {
+    "order": 2,
+    "ink": "scarlet",
+    "file": "2-scarlet.png"
+   },
+   {
+    "order": 3,
+    "ink": "sunflower",
+    "file": "3-sunflower.png"
+   },
+   {
+    "order": 4,
+    "ink": "violet",
+    "file": "4-violet.png"
+   }
+  ]
+ },
+ "blue-water": {
+  "source": "Rounds/2026-09-27/blue water v2.aqua-cornflower-kellygreen.psd",
+  "size_px": [
+   3300,
+   5100
+  ],
+  "inks": [
+   {
+    "order": 1,
+    "ink": "aqua",
+    "file": "1-aqua.png"
+   },
+   {
+    "order": 2,
+    "ink": "cornflower",
+    "file": "2-cornflower.png"
+   },
+   {
+    "order": 3,
+    "ink": "kelly-green",
+    "file": "3-kelly-green.png"
+   }
+  ]
+ }
+}
