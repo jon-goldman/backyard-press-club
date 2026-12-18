@@ -823,7 +823,7 @@ img.ld-in { transition: opacity .5s ease; }
 /* Catalog grid: full-bleed squares, two across on phones, four on computers (Jon, Dec 18). */
 .cat-grid {
   grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; padding-top: 0;
-  margin: 40px calc(50% - 50vw) 0;
+  margin: 40px 0 0; /* computers: as wide as the menu (Jon, Dec 18) */
 }
 .cat-grid .tile { position: relative; display: block; aspect-ratio: 1 / 1; overflow: hidden; background: var(--paper); color: #fff; }
 .cat-grid .tile img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s ease; }
@@ -836,7 +836,7 @@ img.ld-in { transition: opacity .5s ease; }
 }
 .cat-grid .tile.is-sold .tile-cap { color: var(--ink); text-shadow: none; }
 @media (max-width: 860px) {
-  .cat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 28px; }
+  .cat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 28px calc(50% - 50vw) 0; }
   .tile-cap { left: 10px; right: 10px; bottom: 8px; font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .cat-grid .tile img { transition: none; } }
