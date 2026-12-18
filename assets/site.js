@@ -835,41 +835,15 @@
     return false;
   }
 
-  /* Computer menu while scrolling: trial versions, picked with ?menu=1..5 (Jon, Dec 18).
-     Remembered for the visit so it carries across pages. Remove the losers once Jon picks. */
-  function menuTrial() {
-    var root = document.documentElement, last = window.scrollY, m = (location.search.match(/[?&]menu=(\d)/) || [])[1];
-    try { if (m) sessionStorage.setItem('bpc-menu', m); else m = sessionStorage.getItem('bpc-menu'); } catch (e) {}
-    var side = document.querySelector('.split-side'), nav = document.querySelector('.site-header .nav');
-    if (side && nav) {
-      var copy = nav.cloneNode(true);
-      copy.removeAttribute('id'); copy.className = 'side-pages'; copy.setAttribute('aria-hidden', 'true');
-      copy.querySelectorAll('a').forEach(function (a) { a.tabIndex = -1; });
-      side.insertBefore(copy, side.firstChild);
-    }
-    function use(v) {
-      v = v || '0';
-      try { sessionStorage.setItem('bpc-menu', v); } catch (e) {}
-      root.setAttribute('data-menu', v === '5' && !side ? '2' : v);
-      if (pick) pick.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', b.textContent === v ? 'true' : 'false'); });
-    }
-    /* Trial switcher, only off the live site, so Jon can flip between versions in the preview. */
-    var pick = null;
-    if (!/backyardpress\.club$/.test(location.hostname)) {
-      pick = document.createElement('div');
-      pick.className = 'menu-pick';
-      pick.innerHTML = '<span>Menu version</span>' + ['0', '1', '2', '3', '4', '5'].map(function (n) { return '<button type="button">' + n + '</button>'; }).join('');
-      pick.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) use(b.textContent); });
-      document.body.appendChild(pick);
-    }
-    use(m);
-    function tick() {
+  /* Computer menu: slides up while you scroll down, back when you scroll up (Jon, Dec 18). */
+  function hideOnScroll() {
+    var root = document.documentElement, last = window.scrollY;
+    window.addEventListener('scroll', function () {
       var y = window.scrollY;
-      root.classList.toggle('scrolled', y > 40);
-      if (Math.abs(y - last) > 6) { root.classList.toggle('scroll-down', y > last && y > 120); last = y; }
-    }
-    window.addEventListener('scroll', tick, { passive: true });
-    tick();
+      if (Math.abs(y - last) < 6) return;
+      root.classList.toggle('scroll-down', y > last && y > 120 && !root.classList.contains('menu-lock'));
+      last = y;
+    }, { passive: true });
   }
 
   /* Phones: the page names fold behind a Menu button in the upper right (Jon, Dec 18). */
@@ -884,11 +858,49 @@
     btn.setAttribute('aria-label', 'Menu');
     btn.innerHTML = '<span class="menu-icon" aria-hidden="true"><i></i><i></i></span>';
     bar.insertBefore(btn, nav);
+    var base = ((document.querySelector('script[src*="site.js"]') || {}).src || '').replace(/assets\/site\.js.*$/, '');
+    var pics = { 'index.html': 'green-water', 'catalog.html': 'matador', 'printing.html': 'flowers-4', 'info.html': 'tree-sunflower-red' };
+    var pm = document.createElement('div');
+    pm.className = 'pmenu'; pm.id = 'phone-menu';
+    var links = document.createElement('nav');
+    links.className = 'pm-links'; links.setAttribute('aria-label', 'Main');
+    nav.querySelectorAll('a').forEach(function (a, i) {
+      var l = a.cloneNode(false), file = (a.getAttribute('href') || '').split('/').pop();
+      l.innerHTML = '<img class="pm-img" alt="" loading="lazy" src="' + base + 'images/480/' + (pics[file] || 'green-water') + '.jpg">' +
+        '<span class="pm-no">0' + (i + 1) + '</span><span class="pm-name"></span>';
+      l.querySelector('.pm-name').textContent = a.textContent;
+      links.appendChild(l);
+    });
+    pm.appendChild(links);
+    var foot = document.createElement('div');
+    foot.className = 'pm-foot';
+    foot.innerHTML = '<span>Signed and numbered. Ships from Brooklyn.</span><a href="https://www.instagram.com/backyardpress.club/">Instagram</a>';
+    pm.appendChild(foot);
+    /* Trial picker for the open-menu versions, preview only. */
+    var v = 'A';
+    try { v = sessionStorage.getItem('bpc-pmenu') || v; } catch (e) {}
+    function usePm(x) {
+      v = x; document.documentElement.setAttribute('data-pmenu', x);
+      try { sessionStorage.setItem('bpc-pmenu', x); } catch (e) {}
+      pm.querySelectorAll('.pm-pick button').forEach(function (b) { b.setAttribute('aria-pressed', b.textContent === x ? 'true' : 'false'); });
+    }
+    if (!/backyardpress\.club$/.test(location.hostname)) {
+      var pk = document.createElement('div');
+      pk.className = 'pm-pick';
+      pk.innerHTML = '<span>Version</span>' + ['A', 'B', 'C', 'D', 'E'].map(function (n) { return '<button type="button">' + n + '</button>'; }).join('');
+      pk.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) usePm(b.textContent); });
+      pm.appendChild(pk);
+    }
+    document.body.appendChild(pm);
+    usePm(v);
+    btn.setAttribute('aria-controls', 'phone-menu');
+    pm.addEventListener('click', function (e) { if (e.target.closest('a')) set(false); });
     var dim = document.createElement('div');
     dim.className = 'menu-dim';
     document.body.appendChild(dim);
     dim.addEventListener('click', function () { set(false); });
     function set(open) {
+      document.documentElement.style.setProperty('--hh', Math.round(header.getBoundingClientRect().bottom) + 'px');
       header.classList.toggle('menu-open', open);
       document.documentElement.classList.toggle('menu-lock', open);
       btn.setAttribute('aria-expanded', open ? 'true' : 'false');
@@ -901,7 +913,7 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     phoneMenu();
-    menuTrial();
+    hideOnScroll();
     var page = document.body.getAttribute('data-page');
     if (page === 'missing' && rescueMissing()) return;
     stats();

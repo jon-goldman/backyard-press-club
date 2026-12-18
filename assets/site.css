@@ -771,11 +771,6 @@ img.ld-in { transition: opacity .5s ease; }
     background: none; border: 0; font: inherit; font-size: var(--t-body); color: var(--ink); cursor: pointer;
   }
   .site-header .nav { display: none; }
-  .site-header.menu-open .nav {
-    display: flex; flex-direction: column; align-items: flex-start; flex-basis: 100%;
-    gap: 0; padding: 8px 0 16px;
-  }
-  .site-header.menu-open .nav a { font-size: 24px; min-height: 48px; }
 }
 /* Phone menu, round 2 (Jon, Dec 18): two-line icon that turns into an X, and the page dims behind the open menu. */
 .menu-dim { display: none; }
@@ -791,72 +786,78 @@ img.ld-in { transition: opacity .5s ease; }
   .menu-open .menu-icon i:first-child { top: 5px; transform: rotate(45deg); }
   .menu-open .menu-icon i:last-child { top: 5px; transform: rotate(-45deg); }
   .menu-dim {
-    display: block; position: fixed; inset: 0; z-index: 29;
+    display: block; position: fixed; inset: 0; z-index: 28;
     background: rgba(0, 0, 0, .4); opacity: 0; pointer-events: none; transition: opacity .2s ease;
   }
   .menu-lock .menu-dim { opacity: 1; pointer-events: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .menu-icon i, .menu-dim { transition: none; } }
 
-/* Computer menu while scrolling, trial versions (Jon, Dec 18). html[data-menu] is set from ?menu=1..5. */
+/* Computer menu while scrolling (Jon picked "out of the way", Dec 18): slides up while you scroll down,
+   back as soon as you scroll up. JS sets .scroll-down on <html>. */
 @media (min-width: 861px) {
-  .site-header .bar { transition: padding .2s ease; }
   .site-header { transition: transform .25s ease; }
   .split-side, .pp-text, .pp-fig { transition: top .25s ease; }
-  /* 1 Hairline: a thin rule under the menu once the page moves. */
-  [data-menu="1"].scrolled .site-header { box-shadow: 0 1px 0 var(--rule); }
-  /* 2 Smaller: the bar tightens and the type drops a size. */
-  [data-menu="2"].scrolled { --head: 50px; }
-  [data-menu="2"].scrolled .site-header .wrap { padding-top: 8px; }
-  [data-menu="2"].scrolled .site-header .bar { padding-bottom: 6px; }
-  [data-menu="2"] .brand span, [data-menu="2"] .nav { transition: font-size .2s ease; }
-  [data-menu="2"].scrolled .brand span { font-size: 18px; }
-  [data-menu="2"].scrolled .nav { font-size: 15px; }
-  [data-menu="2"].scrolled .site-header { box-shadow: 0 1px 0 var(--rule); }
-  /* 3 Out of the way: slides up while you scroll down, back as soon as you scroll up. */
-  [data-menu="3"].scroll-down .site-header { transform: translateY(-100%); }
-  [data-menu="3"].scroll-down { --head: 0px; }
-  /* 4 Fade: prints fade out under the menu instead of being cut off. */
-  [data-menu="4"] .site-header::after {
-    content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 40px; pointer-events: none;
-    background: linear-gradient(var(--paper), rgba(255, 255, 255, 0));
-  }
-  /* 5 In the column: the menu scrolls away; the page names join the top of the left index. */
-  [data-menu="5"] .site-header { position: static; }
-  [data-menu="5"] { --head: 0px; }
-  .side-pages { display: none; }
-  [data-menu="5"] .side-pages {
-    display: flex; flex: none; gap: 0 22px; font-size: 15px; margin-bottom: 20px;
-    max-height: 0; opacity: 0; overflow: hidden; transition: max-height .25s ease, opacity .25s ease;
-  }
-  [data-menu="5"].scrolled .side-pages { max-height: 48px; opacity: 1; }
-  [data-menu="5"] .side-pages a { min-height: 32px; display: inline-flex; align-items: center; color: var(--ink); }
-  [data-menu="5"] .side-pages a[aria-current="page"] { text-decoration: underline; text-underline-offset: 4px; }
+  .scroll-down .site-header { transform: translateY(-100%); }
+  .scroll-down { --head: 0px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .site-header, .site-header .bar, .split-side, .side-pages { transition: none !important; }
+  .site-header, .split-side, .pp-text, .pp-fig { transition: none !important; }
 }
 
-/* Phone menu, round 3: each page on its own row with a rule between, so they read as separate (Jon, Dec 18). */
+/* Phone open menu, trial versions A to E (Jon, Dec 18). html[data-pmenu] picks one; remove the rest once he picks. */
+.pmenu { display: none; }
 @media (max-width: 860px) {
-  .site-header.menu-open .nav { padding: 4px 0 20px; align-items: stretch; }
-  .site-header.menu-open .nav a {
-    min-height: 60px; font-size: 24px; border-top: 1px solid var(--rule);
-    justify-content: space-between; padding: 0;
+  .pmenu {
+    display: block; position: fixed; z-index: 29; top: var(--hh, 58px); left: 0; right: 0;
+    background: var(--paper); padding: 8px 20px 24px;
+    visibility: hidden; opacity: 0; transition: opacity .2s ease, transform .25s ease, visibility 0s .25s;
   }
-  .site-header.menu-open .nav a:last-child { border-bottom: 1px solid var(--rule); }
-  .site-header.menu-open .nav a::after { content: "→"; font-size: 20px; color: var(--mute); }
-  .site-header.menu-open .nav a[aria-current="page"] { text-decoration: none; }
-  .site-header.menu-open .nav a[aria-current="page"]::after { content: "•"; color: var(--ink); }
+  .menu-lock .pmenu { visibility: visible; opacity: 1; transition: opacity .2s ease, transform .25s ease; }
+  .pm-links { display: flex; flex-direction: column; }
+  .pm-links a { display: flex; align-items: center; gap: 14px; color: var(--ink); min-height: 48px; }
+  .pm-no, .pm-img { display: none; }
+  .pm-foot { display: none; }
+  .pm-pick { display: flex; gap: 4px; align-items: center; margin-top: 20px; font-family: var(--mono); font-size: 12px; color: var(--mute); }
+  .pm-pick span { margin-right: 6px; }
+  .pm-pick button { font: inherit; width: 30px; height: 30px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); }
+  .pm-pick button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+  /* A. Whole screen: white page, big names, a few facts at the bottom. No dimming needed. */
+  [data-pmenu="A"] .pmenu { bottom: 0; display: flex; flex-direction: column; padding: 24px 20px 28px; }
+  [data-pmenu="A"] .pm-links a { font-size: 40px; font-weight: 600; line-height: 1.1; min-height: 58px; letter-spacing: -.01em; }
+  [data-pmenu="A"] .pm-links a[aria-current="page"] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+  [data-pmenu="A"] .pm-foot { display: grid; gap: 6px; margin-top: auto; font-family: var(--mono); font-size: 12px; color: var(--mute); }
+  [data-pmenu="A"] .pm-foot a { color: var(--ink); }
+  [data-pmenu="A"] .menu-dim { display: none; }
+
+  /* B. Side panel: slides in from the right over the dimmed page. */
+  [data-pmenu="B"] .pmenu { left: auto; width: 78%; bottom: 0; padding: 20px 24px; transform: translateX(100%); display: flex; flex-direction: column; }
+  [data-pmenu="B"].menu-lock .pmenu { transform: none; }
+  [data-pmenu="B"] .pm-links a { font-size: 26px; min-height: 56px; }
+  [data-pmenu="B"] .pm-links a[aria-current="page"] { font-weight: 600; }
+  [data-pmenu="B"] .pm-foot { display: grid; gap: 6px; margin-top: auto; font-family: var(--mono); font-size: 12px; color: var(--mute); }
+  [data-pmenu="B"] .pm-foot a { color: var(--ink); }
+
+  /* C. With prints: each page is a tile with a print on it, two across. */
+  [data-pmenu="C"] .pm-links { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 14px; padding-top: 8px; }
+  [data-pmenu="C"] .pm-links a { flex-direction: column; align-items: stretch; gap: 8px; font-size: 17px; font-weight: 600; }
+  [data-pmenu="C"] .pm-img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+  [data-pmenu="C"] .pm-links a[aria-current="page"] .pm-name { text-decoration: underline; text-underline-offset: 4px; }
+
+  /* D. Small card: a compact list right under the icon, the page dimmed behind. */
+  [data-pmenu="D"] .pmenu { left: auto; right: 12px; top: calc(var(--hh, 58px) - 4px); min-width: 210px; padding: 6px 20px; border: 1px solid var(--ink); }
+  [data-pmenu="D"] .pm-links a { justify-content: flex-end; font-size: 20px; }
+  [data-pmenu="D"] .pm-links a + a { border-top: 1px solid var(--rule); }
+  [data-pmenu="D"] .pm-links a[aria-current="page"] { font-weight: 600; }
+  [data-pmenu="D"] .pm-pick { margin: 8px 0 10px; justify-content: flex-end; }
+
+  /* E. Numbered: big tight names with small numbers, like a contents page. */
+  [data-pmenu="E"] .pmenu { padding: 12px 20px 28px; }
+  [data-pmenu="E"] .pm-links a { font-size: 34px; font-weight: 600; min-height: 50px; align-items: baseline; gap: 16px; }
+  [data-pmenu="E"] .pm-no { display: inline; font-family: var(--mono); font-size: 12px; font-weight: 400; color: var(--mute); width: 20px; }
+  [data-pmenu="E"] .pm-links a:not([aria-current="page"]) .pm-name { color: var(--ink); }
+  [data-pmenu="E"] .pm-links a[aria-current="page"] .pm-no { color: var(--ink); }
+  [data-pmenu="E"] .pm-links a[aria-current="page"] .pm-name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
 }
-/* Trial switcher for the menu versions (preview only, removed once Jon picks). */
-.menu-pick { display: none; }
-@media (min-width: 861px) {
-  .menu-pick {
-    display: flex; align-items: center; gap: 4px; position: fixed; right: 16px; bottom: 16px; z-index: 40;
-    background: var(--paper); border: 1px solid var(--ink); padding: 6px 8px; font-family: var(--mono); font-size: 12px;
-  }
-  .menu-pick span { margin-right: 6px; }
-  .menu-pick button { font: inherit; width: 26px; height: 26px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); cursor: pointer; }
-  .menu-pick button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-}
+@media (max-width: 860px) and (prefers-reduced-motion: reduce) { .pmenu { transition: none !important; } }
