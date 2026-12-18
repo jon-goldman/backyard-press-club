@@ -838,20 +838,31 @@
   /* Computer menu while scrolling: trial versions, picked with ?menu=1..5 (Jon, Dec 18).
      Remembered for the visit so it carries across pages. Remove the losers once Jon picks. */
   function menuTrial() {
-    var m = (location.search.match(/[?&]menu=(\d)/) || [])[1];
+    var root = document.documentElement, last = window.scrollY, m = (location.search.match(/[?&]menu=(\d)/) || [])[1];
     try { if (m) sessionStorage.setItem('bpc-menu', m); else m = sessionStorage.getItem('bpc-menu'); } catch (e) {}
-    if (!m || m === '0') return;
-    var root = document.documentElement, last = window.scrollY;
-    root.setAttribute('data-menu', m);
-    if (m === '5') {
-      var side = document.querySelector('.split-side'), nav = document.querySelector('.site-header .nav');
-      if (side && nav) {
-        var copy = nav.cloneNode(true);
-        copy.removeAttribute('id'); copy.className = 'side-pages'; copy.setAttribute('aria-hidden', 'true');
-        copy.querySelectorAll('a').forEach(function (a) { a.tabIndex = -1; });
-        side.insertBefore(copy, side.firstChild);
-      } else root.setAttribute('data-menu', '2');
+    var side = document.querySelector('.split-side'), nav = document.querySelector('.site-header .nav');
+    if (side && nav) {
+      var copy = nav.cloneNode(true);
+      copy.removeAttribute('id'); copy.className = 'side-pages'; copy.setAttribute('aria-hidden', 'true');
+      copy.querySelectorAll('a').forEach(function (a) { a.tabIndex = -1; });
+      side.insertBefore(copy, side.firstChild);
     }
+    function use(v) {
+      v = v || '0';
+      try { sessionStorage.setItem('bpc-menu', v); } catch (e) {}
+      root.setAttribute('data-menu', v === '5' && !side ? '2' : v);
+      if (pick) pick.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', b.textContent === v ? 'true' : 'false'); });
+    }
+    /* Trial switcher, only off the live site, so Jon can flip between versions in the preview. */
+    var pick = null;
+    if (!/backyardpress\.club$/.test(location.hostname)) {
+      pick = document.createElement('div');
+      pick.className = 'menu-pick';
+      pick.innerHTML = '<span>Menu version</span>' + ['0', '1', '2', '3', '4', '5'].map(function (n) { return '<button type="button">' + n + '</button>'; }).join('');
+      pick.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) use(b.textContent); });
+      document.body.appendChild(pick);
+    }
+    use(m);
     function tick() {
       var y = window.scrollY;
       root.classList.toggle('scrolled', y > 40);

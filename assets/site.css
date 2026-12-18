@@ -849,3 +849,14 @@ img.ld-in { transition: opacity .5s ease; }
   .site-header.menu-open .nav a[aria-current="page"] { text-decoration: none; }
   .site-header.menu-open .nav a[aria-current="page"]::after { content: "•"; color: var(--ink); }
 }
+/* Trial switcher for the menu versions (preview only, removed once Jon picks). */
+.menu-pick { display: none; }
+@media (min-width: 861px) {
+  .menu-pick {
+    display: flex; align-items: center; gap: 4px; position: fixed; right: 16px; bottom: 16px; z-index: 40;
+    background: var(--paper); border: 1px solid var(--ink); padding: 6px 8px; font-family: var(--mono); font-size: 12px;
+  }
+  .menu-pick span { margin-right: 6px; }
+  .menu-pick button { font: inherit; width: 26px; height: 26px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); cursor: pointer; }
+  .menu-pick button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+}
