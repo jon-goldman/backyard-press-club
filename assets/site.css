@@ -836,7 +836,9 @@ img.ld-in { transition: opacity .5s ease; }
 }
 .cat-grid .tile.is-sold .tile-cap { color: var(--ink); text-shadow: none; }
 @media (max-width: 860px) {
-  .cat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 28px calc(50% - 50vw) 0; }
+  /* Phones: the grid lines up with the text margins too, and sits closer to the intro (Jon, Dec 18). */
+  .cat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 16px 0 0; }
+  .intro { margin-bottom: 28px; }
   .tile-cap { left: 10px; right: 10px; bottom: 8px; font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .cat-grid .tile img { transition: none; } }
