@@ -855,3 +855,43 @@ img.ld-in { transition: opacity .5s ease; }
   /* Price and buy button right under the title; the facts follow. */
   .pp-text .facts { order: 1; }
 }
+
+/* Computer shop page (Jon, Dec 18): a full-screen first screen ("b3"), words in a column as wide as
+   the index, a print filling the rest; below it the index with the prints as squares, three across. */
+.landing { display: none; }
+@media (min-width: 861px) {
+  .landing {
+    display: grid; grid-template-columns: calc(max(var(--gutter), (100vw - var(--wrap)) / 2 + var(--gutter)) + 340px + 48px) 1fr;
+    height: calc(100svh - 74px); min-height: 560px;
+  }
+  .landing-words {
+    display: flex; flex-direction: column; justify-content: space-between; min-width: 0;
+    padding: 72px 48px 48px max(var(--gutter), calc((100vw - var(--wrap)) / 2 + var(--gutter)));
+  }
+  .landing-big { margin: 0; font-family: var(--display); font-size: 44px; line-height: 1.08; font-weight: 600; letter-spacing: -.02em; }
+  .landing-facts { font-size: 17px; line-height: 1.6; }
+  .landing-facts p { margin: 0; }
+  .landing-facts p + p { margin-top: 24px; }
+  .landing-facts a { color: var(--ink); }
+  .landing-facts a:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .landing-print { display: block; min-width: 0; overflow: hidden; }
+  .landing-print img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .shop-split .split-side .lede { display: none; }
+
+  /* Prints as squares, three across. */
+  .split-main { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; align-items: start; }
+  .split-main .set-plate { grid-column: 1 / -1; }
+  .plate, .plate.has-photo {
+    height: auto; min-height: 0; padding: 0; aspect-ratio: 1 / 1; overflow: hidden; background: var(--paper);
+  }
+  .plate:hover, .plate:focus-visible { background: var(--paper); }
+  .plate.has-photo .photo { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .plate.has-photo .photo img, .plate.has-photo .photo img.ld[style*="--ar"] {
+    width: 100%; height: 100%; max-width: none; max-height: none; object-fit: cover; margin: 0; box-shadow: none;
+    transition: transform .4s ease;
+  }
+  .plate:hover .photo img, .plate:focus-visible .photo img { transform: scale(1.02); box-shadow: none; }
+  .plate .cap { left: 10px; right: 10px; bottom: 8px; z-index: 1; color: #fff; text-shadow: 0 1px 6px rgba(0, 0, 0, .45); font-size: 13px; }
+  .plate .cap > span + span { display: none; }
+  .plate.is-sold .cap { color: var(--ink); text-shadow: none; }
+}
