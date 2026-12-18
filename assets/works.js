@@ -132,6 +132,15 @@ window.BPC_SHOP_ORDER = [
   'BPC–018'  // Rhode Island
 ];
 
+/* The opening of the shop (Dec 18, Jon): these prints edge to edge, one at a time, swipe for the next.
+   Catalog numbers, in order. Leave [] to use the first four prints in shop order. */
+window.BPC_LEAD = [
+  'BPC–001', // Green Water
+  'BPC–002', // Tree Composition, Sunflower and Bright Red
+  'BPC–005', // Matador
+  'BPC–012'  // Flowers 4 (Jon, Dec 18: not Blue Water)
+];
+
 /* Sets: several works sold together on one Stripe Payment Link (Nov 28, Jon approved).
    items   catalog numbers in the set
    buy     the set's Payment Link (leave "" until it exists) */

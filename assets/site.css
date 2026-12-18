@@ -670,7 +670,7 @@ img.ld-in { transition: opacity .5s ease; }
 
 /* ---------- Dec 17 redesign: closer to jonagold.nyc ----------
    Prints sit on the white page itself (no grey mat), a lighter wordmark and no rule under the header.
-   Shop home: the lead print pulling apart into its inks, then list layout 1 (Jon's pick):
+   Shop home: the best prints edge to edge, then list layout 1 (Jon's pick):
    titles in three groups, Tree colorways folded into one row, small thumbnails to the right,
    all at the same scale. */
 :root { --mat: #fff; --mat-hover: #fff; }
@@ -678,31 +678,35 @@ img.ld-in { transition: opacity .5s ease; }
 .brand span { font-weight: 500; letter-spacing: -.01em; }
 .site-footer .bar { border-top-color: var(--rule); }
 
-.home { padding-block: 8px 112px; }
-.home .lede { margin: 40px 0 56px; }
+.home { padding-block: 0 112px; }
+.home .lede { margin: 40px 0 8px; }
+.home-facts { margin: 0 0 56px; }
 
-/* Lead print */
-.lead { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 0 48px; align-items: end; }
-.lead-view {
-  position: relative; display: flex; align-items: center; justify-content: center;
-  height: min(76svh, 720px); padding: 0; border: 0; background: none; cursor: pointer; perspective: 1600px;
+/* Opening: the best prints edge to edge, cropped tall, swipe or arrow for the next (Jon, Dec 18).
+   It breaks out of the page margins to the screen edges. On wide screens two show at once. */
+.lead { position: relative; margin-inline: calc(50% - 50vw); }
+.lead-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.lead-track::-webkit-scrollbar { display: none; }
+.lead-slide { position: relative; flex: none; width: 50%; height: min(84svh, 900px); scroll-snap-align: start; display: block; color: #fff; overflow: hidden; }
+.lead-slide img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .8s cubic-bezier(.2,.7,.2,1); }
+.lead-slide:hover { color: #fff; }
+.lead-slide:hover img { transform: scale(1.015); }
+.lead-cap, .lead-no { position: absolute; bottom: 18px; font-size: var(--t-small); text-shadow: 0 1px 8px rgba(0,0,0,.35); }
+.lead-cap { left: max(var(--gutter), env(safe-area-inset-left, 0px)); }
+.lead-no { right: max(var(--gutter), env(safe-area-inset-right, 0px)); color: #fff; }
+.lead-slide + .lead-slide .lead-cap { left: 24px; }
+.lead-step {
+  position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border: 0; border-radius: 50%;
+  background: rgba(255,255,255,.9); color: var(--ink); font-size: 18px; cursor: pointer; opacity: 0; transition: opacity .25s;
 }
-.lead .stack3d {
-  --gap: 70px; height: 70%; width: auto; max-width: 70%; aspect-ratio: var(--ar);
-  transform: none; cursor: inherit; pointer-events: none;
+.lead-step.prev { left: 16px; } .lead-step.next { right: 16px; }
+.lead:hover .lead-step, .lead-step:focus-visible { opacity: 1; }
+.lead-track:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+@media (hover: none) { .lead-step { display: none; } }
+@media (max-width: 860px) {
+  .lead-slide { width: 100%; height: min(68svh, 640px); }
+  .lead-slide + .lead-slide .lead-cap { left: max(var(--gutter), env(safe-area-inset-left, 0px)); }
 }
-.lead .stack3d.open { transform: none; }
-.lead .sheet3d.paper { background: #fff; }
-.lead-text { display: flex; flex-direction: column; gap: 20px; padding-bottom: 32px; }
-.lead-inks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: var(--t-small); opacity: 0; transition: opacity .6s .4s; }
-.lead.is-open .lead-inks { opacity: 1; }
-.lead-inks li { display: flex; align-items: center; gap: 10px; }
-.lead-inks i { width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(17,17,17,.14); }
-.lead-cap { margin: 0; font-size: var(--t-lead); line-height: 1.4; }
-.lead-cap a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
-.lead-cap .mute { display: block; font-size: var(--t-small); }
-.lead-btn { align-self: flex-start; min-height: 44px; padding: 0 2px; background: none; border: 0; border-bottom: 1px solid var(--ink); font-size: var(--t-small); cursor: pointer; }
-.lead-btn:hover { color: var(--mute); border-bottom-color: var(--mute); }
 
 /* The list: titles, each with its print after the last word at the height of a capital (Jon's pick, Dec 17). */
 .list { max-width: 880px; }
@@ -733,13 +737,7 @@ img.ld-in { transition: opacity .5s ease; }
 .set-in p { margin: 0; max-width: 440px; }
 
 @media (max-width: 860px) {
-  .lead { grid-template-columns: 1fr; }
-  .lead-view { height: min(62svh, 520px); }
-  .lead .stack3d { --gap: 32px; height: 58%; max-width: 52%; }
-  .lead-inks { display: flex; flex-wrap: wrap; gap: 4px 16px; }
-  .lead-text { padding-bottom: 0; gap: 14px; }
-  .lead-text { flex-direction: column; }
-  .home .lede { margin: 40px 0 40px; }
+  .home .lede { margin: 32px 0 8px; }
 }
 @media (max-width: 720px) {
   .sub-title { font-size: var(--t-body); }

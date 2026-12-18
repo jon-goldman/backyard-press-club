@@ -238,7 +238,7 @@
      One list of titles in three groups: Prints, Postcards, Sets. Works that share a title
      (the Tree colorways) fold into one row that opens to show each colorway.
      Small thumbnails sit to the right of each title, all at the same scale (Jon: not to the left).
-     Above the list, the lead print pulls apart into its inks. */
+     Above the list, the best prints edge to edge, one at a time (see lead below). */
   function inchesOf(w) {
     var m = String(w.size).match(/([\d.]+)\s*[×x]\s*([\d.]+)/);
     return m ? [+m[1], +m[2]] : [8, 10];
@@ -258,41 +258,33 @@
   }
   function availability(w) { return isSold(w) ? 'Sold out' : 'Available'; }
 
-  function lead(root, w) {
+  // The opening (Jon, Dec 18): the best prints edge to edge, cropped tall, one at a time; swipe for the next.
+  // Which prints, in order: BPC_LEAD in works.js.
+  function lead(root, ws) {
     var box = root.querySelector('[data-lead]');
-    if (!box || !w) return;
-    var sheets = [{ name: String(w.paper).split(',')[0], sub: 'Paper' }].concat(w.inks.map(function (n, k) {
-      return { name: n, sub: 'Pass ' + (k + 1), src: w.layers[k] };
-    }));
-    var d = inchesOf(w);
+    if (!box || !ws.length) return;
     box.innerHTML =
-      '<button type="button" class="lead-view" data-lead-toggle aria-label="Pull the inks of ' + esc(w.title) + ' apart or stack them back" style="--ar:' + d[0] + ' / ' + d[1] + '">' +
-        '<span class="stack3d" style="--n:' + sheets.length + '">' + sheets.map(function (s, k) {
-          return s.src
-            ? '<img class="sheet3d ink" style="--i:' + k + '" src="' + esc(s.src) + '" alt="">'
-            : '<span class="sheet3d paper" style="--i:' + k + '"></span>';
-        }).join('') + '</span>' +
-      '</button>' +
-      '<div class="lead-text">' +
-        '<ol class="lead-inks">' + sheets.slice().reverse().map(function (s) {
-          return '<li><i style="background:' + (s.src ? hex(s.name) : '#fff') + '"></i>' + esc(s.name) + '</li>';
-        }).join('') + '</ol>' +
-        '<p class="lead-cap"><a href="' + pageUrl(w) + '">' + esc(w.title) + '</a> <span class="mute">' + esc(w.inks.length) + ' inks on ' + esc(String(w.paper).split(',')[0]) + ', ' + esc(w.size) + '</span></p>' +
-        '<button type="button" class="lead-btn" data-lead-toggle>Stack</button>' +
-      '</div>';
-    var stack = box.querySelector('.stack3d'), btn = box.querySelector('.lead-btn');
-    var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    function set(open) {
-      box.classList.toggle('is-open', open);
-      stack.classList.toggle('open', open);
-      btn.textContent = open ? 'Stack' : 'Pull apart';
+      '<div class="lead-track" data-track tabindex="0" aria-label="Featured prints, swipe or use the arrow keys">' + ws.map(function (w, k) {
+        return '<a class="lead-slide" href="' + pageUrl(w) + '">' +
+          '<img src="' + esc(w.image) + '" alt="' + esc(w.title + (w.colorway ? ', ' + w.colorway : '')) + '"' + (k ? ' loading="lazy"' : ' fetchpriority="high"') + ' decoding="async">' +
+          '<span class="lead-cap">' + esc(w.title) + ' · ' + (isSold(w) ? 'Sold out' : esc(w.price)) + '</span>' +
+          '<span class="lead-no mono">' + (k + 1) + '/' + ws.length + '</span></a>';
+      }).join('') + '</div>' +
+      '<button type="button" class="lead-step prev" data-step="-1" aria-label="Previous print">←</button>' +
+      '<button type="button" class="lead-step next" data-step="1" aria-label="Next print">→</button>';
+    var track = box.querySelector('[data-track]');
+    function step(d) {
+      var w = track.querySelector('.lead-slide').getBoundingClientRect().width;
+      var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      track.scrollBy({ left: d * w, behavior: still ? 'auto' : 'smooth' });
     }
-    box.querySelectorAll('[data-lead-toggle]').forEach(function (b) {
-      b.addEventListener('click', function () { set(!stack.classList.contains('open')); });
+    box.querySelectorAll('[data-step]').forEach(function (b) {
+      b.addEventListener('click', function () { step(Number(b.getAttribute('data-step'))); });
     });
-    // Starts as the finished print, then pulls apart once, so the inks are the first thing you see move.
-    set(false);
-    setTimeout(function () { set(true); }, still ? 0 : 900);
+    track.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
+    });
   }
 
   function shop(root) {
@@ -352,8 +344,12 @@
       group('Postcards', entries.filter(function (ws) { return ws[0].type === 'Postcard'; })) +
       (sets.length ? '<section class="grp" aria-label="Sets"><h2 class="grp-h mono">Sets</h2>' + sets.join('') + '</section>' : '');
 
-    // The lead print: the first in shop order that has its ink layers.
-    lead(root, order.map(function (i) { return WORKS[i]; }).filter(function (w) { return w.layers && w.layers.length === w.inks.length && !isSold(w); })[0]);
+    // The opening: BPC_LEAD in works.js, or the first four in shop order.
+    var leadNos = window.BPC_LEAD || [];
+    var leadWs = leadNos.length
+      ? leadNos.map(function (no) { return WORKS.filter(function (w) { return w.no === no; })[0]; }).filter(function (w) { return w && w.image; })
+      : order.map(function (i) { return WORKS[i]; }).filter(function (w) { return w.image && w.type !== 'Postcard'; }).slice(0, 4);
+    lead(root, leadWs);
 
     // A link to a set (#postcard-set) opens it.
     var h = location.hash.slice(1), el = h && document.getElementById(h);
