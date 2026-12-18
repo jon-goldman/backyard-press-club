@@ -667,3 +667,155 @@ img.ld-in { transition: opacity .5s ease; }
 .qa h3 { margin: 12px 0 -10px; font-size: 15px; font-weight: 600; line-height: 1.4; }
 .qa h3:first-child { margin-top: 0; }
 .split .copy strong { font-weight: 600; }
+
+/* ---------- Dec 17 redesign: closer to jonagold.nyc ----------
+   Prints sit on the white page itself (no grey mat), a lighter wordmark and no rule under the header.
+   Shop home: the best prints edge to edge, then list layout 1 (Jon's pick):
+   titles in three groups, Tree colorways folded into one row, small thumbnails to the right,
+   all at the same scale. */
+:root { --mat: #fff; --mat-hover: #fff; }
+.site-header .bar { border-bottom: 0; }
+.brand span { font-weight: 500; letter-spacing: -.01em; }
+.site-footer .bar { border-top-color: var(--rule); }
+
+.home { padding-block: 0 112px; }
+/* Phones get the opening and title list; wider screens keep the left index and prints (Jon, Dec 18). */
+@media (min-width: 861px) { .home { display: none; } }
+@media (max-width: 860px) { .shop-split { display: none; } }
+.home .lede { margin: 40px 0 8px; }
+.home-facts { margin: 0 0 56px; }
+
+/* Opening: the best prints edge to edge, cropped tall, swipe or arrow for the next (Jon, Dec 18).
+   It breaks out of the page margins to the screen edges. On wide screens two show at once. */
+.lead { position: relative; margin-inline: calc(50% - 50vw); }
+.lead-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.lead-track::-webkit-scrollbar { display: none; }
+.lead-slide { position: relative; flex: none; width: 50%; height: min(84svh, 900px); scroll-snap-align: start; display: block; color: #fff; overflow: hidden; }
+.lead-slide img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .8s cubic-bezier(.2,.7,.2,1); }
+.lead-slide:hover { color: #fff; }
+.lead-slide:hover img { transform: scale(1.015); }
+.lead-cap, .lead-no { position: absolute; bottom: 18px; font-size: var(--t-small); text-shadow: 0 1px 8px rgba(0,0,0,.35); }
+.lead-cap { left: max(var(--gutter), env(safe-area-inset-left, 0px)); }
+.lead-no { right: max(var(--gutter), env(safe-area-inset-right, 0px)); color: #fff; }
+.lead-slide + .lead-slide .lead-cap { left: 24px; }
+.lead-step {
+  position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border: 0; border-radius: 50%;
+  background: rgba(255,255,255,.9); color: var(--ink); font-size: 18px; cursor: pointer; opacity: 0; transition: opacity .25s;
+}
+.lead-step.prev { left: 16px; } .lead-step.next { right: 16px; }
+.lead:hover .lead-step, .lead-step:focus-visible { opacity: 1; }
+.lead-track:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+@media (hover: none) { .lead-step { display: none; } }
+@media (max-width: 860px) {
+  .lead-slide { width: 100%; height: min(68svh, 640px); }
+  .lead-slide + .lead-slide .lead-cap { left: max(var(--gutter), env(safe-area-inset-left, 0px)); }
+}
+
+/* The list: titles, each with its print after the last word at the height of a capital (Jon's pick, Dec 17). */
+.list { max-width: 880px; }
+.grp { margin-bottom: 56px; }
+.grp-h { margin: 0 0 10px; padding-bottom: 8px; border-bottom: 1px solid var(--rule); font-weight: 400; color: var(--mute); }
+.row, .sub { display: flex; flex-direction: column; padding: 7px 0; color: var(--ink); }
+.row-title { font-weight: 600; font-size: clamp(21px, 2.6vw, 30px); line-height: 1.15; letter-spacing: -.015em; transition: color .2s; }
+.row-sub { color: var(--mute); margin-top: 2px; }
+.nw { white-space: nowrap; }
+.ths { display: inline-flex; align-items: flex-end; gap: .18em; margin-left: .35em; vertical-align: baseline; }
+.th {
+  display: block; width: var(--tw); height: var(--th); background: #f4f4f4; overflow: hidden;
+  box-shadow: 0 0 0 .5px rgba(17,17,17,.12); transition: transform .3s cubic-bezier(.2,.7,.2,1);
+}
+.th img { width: 100%; height: 100%; object-fit: cover; }
+.row:hover .row-title, .sub:hover .sub-title { color: var(--mute); }
+.row:hover .th { transform: translateY(-2px); }
+.is-sold .th { opacity: .45; }
+.is-sold .row-title { color: var(--mute); }
+
+/* Folded rows: the Tree colorways and the sets open in place */
+.fold summary { list-style: none; cursor: pointer; }
+.fold summary::-webkit-details-marker { display: none; }
+.fold-in { padding: 2px 0 14px; }
+.sub { flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 16px; padding: 6px 0; max-width: 520px; border-bottom: 1px solid rgba(17,17,17,.08); }
+.sub-title { display: inline-flex; align-items: center; gap: 10px; font-size: var(--t-lead); transition: color .2s; }
+.set-in { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding-top: 8px; }
+.set-in p { margin: 0; max-width: 440px; }
+
+@media (max-width: 860px) {
+  .home .lede { margin: 32px 0 8px; }
+}
+@media (max-width: 720px) {
+  .sub-title { font-size: var(--t-body); }
+}
+
+/* The menu stays at the top on computers (Jon, Dec 18), like his portfolio.
+   Things that stick below it (the shop index, the print page text) start under it. */
+@media (min-width: 861px) {
+  :root { --head: 74px; }
+  .site-header { position: sticky; top: 0; z-index: 30; background: var(--paper); }
+  .site-header .wrap { padding-block: 16px 0; }
+  .site-header .bar { padding-bottom: 14px; }
+  html { scroll-padding-top: calc(var(--head) + 16px); }
+  .split-side, .pp-text, .pp-fig { top: calc(var(--head) + 24px); }
+  .split-side { max-height: calc(100vh - var(--head) - 48px); }
+}
+
+/* Phones: wordmark left, "Menu" upper right; tapping it lists the pages underneath (Jon, Dec 18).
+   The slim bar stays at the top while scrolling, like the computer menu. */
+.menu-btn { display: none; }
+@media (max-width: 860px) {
+  .site-header { position: sticky; top: 0; z-index: 30; background: var(--paper); }
+  .site-header .wrap { padding-block: 10px 0; }
+  .site-header .bar { flex-wrap: wrap; gap: 0; padding-bottom: 4px; }
+  .brand span { font-size: 20px; }
+  .menu-btn {
+    display: inline-flex; align-items: center; min-height: 44px; margin-left: auto; padding: 0 2px;
+    background: none; border: 0; font: inherit; font-size: var(--t-body); color: var(--ink); cursor: pointer;
+  }
+  .site-header .nav { display: none; }
+}
+/* Phone menu icon (Jon, Dec 18): two lines that turn into an X. */
+@media (max-width: 860px) {
+  .menu-btn { width: 44px; justify-content: flex-end; }
+  .menu-icon { position: relative; display: block; width: 22px; height: 12px; }
+  .menu-icon i {
+    position: absolute; left: 0; right: 0; height: 2px; background: var(--ink);
+    transition: transform .2s ease, top .2s ease;
+  }
+  .menu-icon i:first-child { top: 0; }
+  .menu-icon i:last-child { top: 10px; }
+  .menu-open .menu-icon i:first-child { top: 5px; transform: rotate(45deg); }
+  .menu-open .menu-icon i:last-child { top: 5px; transform: rotate(-45deg); }
+}
+@media (prefers-reduced-motion: reduce) { .menu-icon i { transition: none; } }
+
+/* Computer menu while scrolling (Jon picked "out of the way", Dec 18): slides up while you scroll down,
+   back as soon as you scroll up. JS sets .scroll-down on <html>. */
+@media (min-width: 861px) {
+  .site-header { transition: transform .25s ease; }
+  .split-side, .pp-text, .pp-fig { transition: top .25s ease; }
+  .scroll-down .site-header { transform: translateY(-100%); }
+  .scroll-down { --head: 0px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-header, .split-side, .pp-text, .pp-fig { transition: none !important; }
+}
+
+/* Phone open menu (Jon picked "whole screen", Dec 18): white page under the bar, big page names,
+   Instagram and one shipping line at the bottom. */
+.pmenu { display: none; }
+@media (max-width: 860px) {
+  .pmenu {
+    display: flex; flex-direction: column; position: fixed; z-index: 29; top: var(--hh, 58px); left: 0; right: 0; bottom: 0;
+    background: var(--paper); padding: 24px 20px 28px;
+    visibility: hidden; opacity: 0; transition: opacity .2s ease, visibility 0s .2s;
+  }
+  .menu-lock .pmenu { visibility: visible; opacity: 1; transition: opacity .2s ease; }
+  .pm-links { display: flex; flex-direction: column; }
+  .pm-links a {
+    display: flex; align-items: center; color: var(--ink); min-height: 58px;
+    font-size: 40px; font-weight: 600; line-height: 1.1; letter-spacing: -.01em;
+  }
+  .pm-links a[aria-current="page"] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+  .pm-foot { display: grid; gap: 6px; margin-top: auto; font-family: var(--mono); font-size: 12px; color: var(--mute); }
+  .pm-foot a { color: var(--ink); }
+}
+@media (max-width: 860px) and (prefers-reduced-motion: reduce) { .pmenu { transition: none !important; } }

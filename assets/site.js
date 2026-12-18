@@ -216,7 +216,6 @@
     for (var i = 0; i < WORKS.length; i++) if (slug(WORKS[i].no) === h) { openQuick(i); return; }
   }
 
-  /* ---------- Shop (board C: fixed index on the left, prints scrolling on the right) ---------- */
   // The mat follows the real format, so size reads at a glance.
   function format(w) {
     var s = String(w.size).toUpperCase();
@@ -235,7 +234,132 @@
     return (.3 + .7 * r).toFixed(2);
   }
 
+  /* ---------- Shop (Dec 17 redesign, Jon picked list layout 1) ----------
+     One list of titles in three groups: Prints, Postcards, Sets. Works that share a title
+     (the Tree colorways) fold into one row that opens to show each colorway.
+     Small thumbnails sit to the right of each title, all at the same scale (Jon: not to the left).
+     Above the list, the best prints edge to edge, one at a time (see lead below). */
+  function inchesOf(w) {
+    var m = String(w.size).match(/([\d.]+)\s*[×x]\s*([\d.]+)/);
+    return m ? [+m[1], +m[2]] : [8, 10];
+  }
+  // A thumbnail the height of a capital letter, in the print's own shape (Jon, Dec 17: "word size").
+  // Sized in em, so it follows the title. Landscape ones get a little more height so they don't look tiny.
+  function thumb(w) {
+    var d = inchesOf(w), k = d[1] >= d[0] ? .76 : .76 * 1.25 * d[1] / d[0];
+    return '<span class="th" style="--th:' + k.toFixed(3) + 'em;--tw:' + (k * d[0] / d[1]).toFixed(3) + 'em">' +
+      (w.image ? '<img src="' + esc(sized(w.image, 480)) + '" alt="" loading="lazy" decoding="async">' : '') + '</span>';
+  }
+  // The title with its thumbnails after the last word, kept together so they wrap as one.
+  function titled(title, ws, cls) {
+    var words = String(title).split(' '), last = words.pop();
+    return '<span class="' + cls + '">' + (words.length ? esc(words.join(' ')) + ' ' : '') +
+      '<span class="nw">' + esc(last) + '<span class="ths">' + ws.map(thumb).join('') + '</span></span></span>';
+  }
+  function availability(w) { return isSold(w) ? 'Sold out' : 'Available'; }
+
+  // The opening (Jon, Dec 18): the best prints edge to edge, cropped tall, one at a time; swipe for the next.
+  // Which prints, in order: BPC_LEAD in works.js.
+  function lead(root, ws) {
+    var box = root.querySelector('[data-lead]');
+    if (!box || !ws.length) return;
+    box.innerHTML =
+      '<div class="lead-track" data-track tabindex="0" aria-label="Featured prints, swipe or use the arrow keys">' + ws.map(function (w, k) {
+        return '<a class="lead-slide" href="' + pageUrl(w) + '">' +
+          '<img src="' + esc(w.image) + '" alt="' + esc(w.title + (w.colorway ? ', ' + w.colorway : '')) + '"' + (k ? ' loading="lazy"' : ' fetchpriority="high"') + ' decoding="async">' +
+          '<span class="lead-cap">' + esc(w.title) + ' · ' + (isSold(w) ? 'Sold out' : esc(w.price)) + '</span>' +
+          '<span class="lead-no mono">' + (k + 1) + '/' + ws.length + '</span></a>';
+      }).join('') + '</div>' +
+      '<button type="button" class="lead-step prev" data-step="-1" aria-label="Previous print">←</button>' +
+      '<button type="button" class="lead-step next" data-step="1" aria-label="Next print">→</button>';
+    var track = box.querySelector('[data-track]');
+    function step(d) {
+      var w = track.querySelector('.lead-slide').getBoundingClientRect().width;
+      var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      track.scrollBy({ left: d * w, behavior: still ? 'auto' : 'smooth' });
+    }
+    box.querySelectorAll('[data-step]').forEach(function (b) {
+      b.addEventListener('click', function () { step(Number(b.getAttribute('data-step'))); });
+    });
+    track.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
+    });
+  }
+
   function shop(root) {
+    var list = root.querySelector('[data-list]');
+    if (!list) return;
+    // Best first (BPC_SHOP_ORDER in works.js), then any work not listed, newest first. Sold out goes last.
+    var ranked = (window.BPC_SHOP_ORDER || []).map(function (no) {
+      for (var j = 0; j < WORKS.length; j++) if (WORKS[j].no === no) return j;
+      return -1;
+    }).filter(function (j, k, a) { return j >= 0 && a.indexOf(j) === k; });
+    var all = ranked.concat(WORKS.map(function (w, i) { return i; }).reverse().filter(function (i) { return ranked.indexOf(i) < 0; }));
+    var order = all.filter(function (i) { return !isSold(WORKS[i]); }).concat(all.filter(function (i) { return isSold(WORKS[i]); }));
+
+    // Fold works that share a title into one entry, at the place of the first.
+    var entries = [], seen = {};
+    order.forEach(function (i) {
+      var w = WORKS[i];
+      if (seen[w.title]) { seen[w.title].push(w); return; }
+      seen[w.title] = [w];
+      entries.push(seen[w.title]);
+    });
+
+    function row(ws) {
+      var w = ws[0];
+      if (ws.length === 1) {
+        return '<a class="row' + (isSold(w) ? ' is-sold' : '') + '" href="' + pageUrl(w) + '">' + titled(w.title, ws, 'row-title') +
+          (isSold(w) ? '<span class="row-sub mono">Sold out</span>' : '') + '</a>';
+      }
+      var left = ws.filter(function (x) { return !isSold(x); }).length;
+      return '<details class="fold">' +
+        '<summary class="row">' + titled(w.title, ws, 'row-title') +
+          '<span class="row-sub mono">' + ws.length + ' colorways' + (left ? '' : ' · Sold out') + '</span></summary>' +
+        '<div class="fold-in">' + ws.map(function (x) {
+          return '<a class="sub' + (isSold(x) ? ' is-sold' : '') + '" href="' + pageUrl(x) + '">' +
+            '<span class="sub-title">' + dots(x) + esc(x.colorway) + '</span>' +
+            '<span class="row-sub mono">' + esc(x.price) + ' · ' + availability(x) + '</span></a>';
+        }).join('') + '</div></details>';
+    }
+    function group(name, ents) {
+      if (!ents.length) return '';
+      return '<section class="grp" aria-label="' + esc(name) + '"><h2 class="grp-h mono">' + esc(name) + '</h2>' + ents.map(row).join('') + '</section>';
+    }
+    var sets = (window.BPC_SETS || []).map(function (set) {
+      var items = set.items.map(function (no) { return WORKS.filter(function (w) { return w.no === no; })[0]; }).filter(Boolean);
+      return '<details class="fold" id="m-' + esc(set.id) + '">' +
+        '<summary class="row">' + titled(set.title, items, 'row-title') +
+          '<span class="row-sub mono">' + items.length + ' ' + esc(set.unit || 'postcards') + '</span></summary>' +
+        '<div class="fold-in set-in"><p>' + esc(set.about) + '</p>' +
+          (set.buy ? '<a class="btn" href="' + esc(set.buy) + '" rel="noopener">Buy the set · ' + esc(set.price) + '</a>'
+                   : '<span class="btn" aria-disabled="true">Buy the set · ' + esc(set.price) + '</span>') +
+          '<span class="mono mute">' + (set.shipping === 'flat' ? '$8 flat shipping in the US.' : 'Free US shipping.') + ' Checkout by Stripe.</span>' +
+        '</div></details>';
+    });
+
+    list.innerHTML =
+      group('Prints', entries.filter(function (ws) { return ws[0].type !== 'Postcard'; })) +
+      group('Postcards', entries.filter(function (ws) { return ws[0].type === 'Postcard'; })) +
+      (sets.length ? '<section class="grp" aria-label="Sets"><h2 class="grp-h mono">Sets</h2>' + sets.join('') + '</section>' : '');
+
+    // The opening: BPC_LEAD in works.js, or the first four in shop order.
+    var leadNos = window.BPC_LEAD || [];
+    var leadWs = leadNos.length
+      ? leadNos.map(function (no) { return WORKS.filter(function (w) { return w.no === no; })[0]; }).filter(function (w) { return w && w.image; })
+      : order.map(function (i) { return WORKS[i]; }).filter(function (w) { return w.image && w.type !== 'Postcard'; }).slice(0, 4);
+    lead(root, leadWs);
+
+    // A link to a set (#postcard-set) opens it.
+    var h = location.hash.slice(1), el = h && document.getElementById('m-' + h);
+    if (el && el.tagName === 'DETAILS') el.open = true;
+  }
+
+  /* ---------- Shop on wide screens (Jon, Dec 18: keep the live site's left index on the computer) ----------
+     Fixed index of every work on the left, the prints scrolling on the right, quick look on click.
+     Phones get the opening and title list above instead; CSS shows one or the other. */
+  function shopSplit(root) {
     var index = root.querySelector('[data-index]');
     var prints = root.querySelector('[data-prints]');
     // Best first (BPC_SHOP_ORDER in works.js), then any work not listed, newest first.
@@ -711,12 +835,66 @@
     return false;
   }
 
+  /* Computer menu: slides up while you scroll down, back when you scroll up (Jon, Dec 18). */
+  function hideOnScroll() {
+    var root = document.documentElement, last = window.scrollY;
+    window.addEventListener('scroll', function () {
+      var y = window.scrollY;
+      if (Math.abs(y - last) < 6) return;
+      root.classList.toggle('scroll-down', y > last && y > 120 && !root.classList.contains('menu-lock'));
+      last = y;
+    }, { passive: true });
+  }
+
+  /* Phones: the page names fold behind a Menu button in the upper right (Jon, Dec 18). */
+  function phoneMenu() {
+    var header = document.querySelector('.site-header'), bar = header && header.querySelector('.bar'),
+        nav = bar && bar.querySelector('.nav');
+    if (!nav) return;
+    nav.id = nav.id || 'main-nav';
+    var btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'menu-btn';
+    btn.setAttribute('aria-controls', nav.id); btn.setAttribute('aria-expanded', 'false');
+    btn.setAttribute('aria-label', 'Menu');
+    btn.innerHTML = '<span class="menu-icon" aria-hidden="true"><i></i><i></i></span>';
+    bar.insertBefore(btn, nav);
+    var pm = document.createElement('div');
+    pm.className = 'pmenu'; pm.id = 'phone-menu';
+    var links = document.createElement('nav');
+    links.className = 'pm-links'; links.setAttribute('aria-label', 'Main');
+    nav.querySelectorAll('a').forEach(function (a) { links.appendChild(a.cloneNode(true)); });
+    pm.appendChild(links);
+    var foot = document.createElement('div');
+    foot.className = 'pm-foot';
+    foot.innerHTML = '<span>Signed and numbered. Ships from Brooklyn.</span><a href="https://www.instagram.com/backyardpress.club/">Instagram</a>';
+    pm.appendChild(foot);
+    document.body.appendChild(pm);
+    btn.setAttribute('aria-controls', 'phone-menu');
+    pm.addEventListener('click', function (e) { if (e.target.closest('a')) set(false); });
+    function set(open) {
+      document.documentElement.style.setProperty('--hh', Math.round(header.getBoundingClientRect().bottom) + 'px');
+      header.classList.toggle('menu-open', open);
+      document.documentElement.classList.toggle('menu-lock', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      btn.setAttribute('aria-label', open ? 'Close menu' : 'Menu');
+    }
+    btn.addEventListener('click', function () { set(!header.classList.contains('menu-open')); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') set(false); });
+    nav.addEventListener('click', function (e) { if (e.target.closest('a')) set(false); });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
+    phoneMenu();
+    hideOnScroll();
     var page = document.body.getAttribute('data-page');
     if (page === 'missing' && rescueMissing()) return;
     stats();
     signup();
-    if (page === 'shop') shop(document);
+    if (page === 'shop') {
+      var home = document.querySelector('[data-home]'), split = document.querySelector('[data-split]');
+      if (home) shop(home);
+      if (split) shopSplit(split);
+    }
     if (page === 'catalog') catalogue(document);
     if (page === 'printing') inkPicker(document);
     if (page === 'print') printPage(document.querySelector('[data-print]'));
