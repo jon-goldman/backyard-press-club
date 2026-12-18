@@ -207,7 +207,38 @@
     root.addEventListener('click', function (e) {
       var el = e.target.closest('[data-work]');
       if (el) openQuick(Number(el.getAttribute('data-work')));
+      var st = e.target.closest('[data-set]');
+      if (st) openSet(st.getAttribute('data-set'));
     });
+  }
+
+  // Quick look for a set (computer shop, Dec 18): its cards, what is in it, one buy button.
+  function openSet(id) {
+    var set = (window.BPC_SETS || []).filter(function (x) { return x.id === id; })[0];
+    if (!set) return;
+    var items = set.items.map(function (no) { return WORKS.filter(function (w) { return w.no === no; })[0]; }).filter(Boolean);
+    var d = ensureDialog();
+    d.innerHTML =
+      '<div class="ql">' +
+        '<div class="pic set-pic"><span class="set-mosaic" style="--n:' + Math.min(3, items.length) + '">' + items.map(function (w) {
+          return '<img src="' + esc(sized(w.image, 480)) + '" alt="' + esc(w.title) + '">';
+        }).join('') + '</span></div>' +
+        '<div class="body">' +
+          '<div class="top"><span class="mono mute">Set · ' + items.length + ' ' + esc(set.unit || 'postcards') + '</span>' +
+          '<button type="button" class="close" data-close>Close</button></div>' +
+          '<h2 class="display" id="ql-title">' + esc(set.title) + '</h2>' +
+          '<p>' + esc(set.about) + '</p>' +
+          '<dl><dt>In it</dt><dd class="set-in-list">' + items.map(function (w) {
+            return '<a href="' + pageUrl(w) + '">' + esc(w.title) + '</a>';
+          }).join(', ') + '</dd><dt>Price</dt><dd>' + esc(set.price) + '</dd></dl>' +
+          '<div class="buy">' + (set.buy
+            ? '<a class="btn" href="' + esc(set.buy) + '" rel="noopener">Buy the set · ' + esc(set.price) + '</a>'
+            : '<span class="btn" aria-disabled="true">Buy the set · ' + esc(set.price) + '</span>') +
+          '<span class="mono mute">' + (set.shipping === 'flat' ? '$8 flat shipping in the US.' : 'Free US shipping.') + (set.buy ? ' Checkout by Stripe.' : ' Checkout opens soon.') + '</span></div>' +
+        '</div>' +
+      '</div>';
+    if (!d.open) d.showModal();
+    history.replaceState(null, '', '#' + set.id);
   }
 
   function openFromHash() {
@@ -362,13 +393,10 @@
   function shopSplit(root) {
     var index = root.querySelector('[data-index]');
     var prints = root.querySelector('[data-prints]');
-    // Best first (BPC_SHOP_ORDER in works.js), then any work not listed, newest first.
-    // Sold-out works move to the end so the shop opens on something you can buy.
-    var ranked = (window.BPC_SHOP_ORDER || []).map(function (no) {
-      for (var j = 0; j < WORKS.length; j++) if (WORKS[j].no === no) return j;
-      return -1;
-    }).filter(function (j, k, a) { return j >= 0 && a.indexOf(j) === k; });
-    var all = ranked.concat(WORKS.map(function (w, i) { return i; }).reverse().filter(function (i) { return ranked.indexOf(i) < 0; }));
+    // By number, BPC–001 first (Jon, Dec 18: one clear order). Sold-out works move to the end.
+    var all = WORKS.map(function (w, i) { return i; }).sort(function (a, b) {
+      return String(WORKS[a].no).localeCompare(String(WORKS[b].no), undefined, { numeric: true });
+    });
     var order = all.filter(function (i) { return !isSold(WORKS[i]); })
       .concat(all.filter(function (i) { return isSold(WORKS[i]); }));
 
@@ -399,24 +427,14 @@
     // Sets (Nov 28): one product made of several works, sold on one Stripe link.
     (window.BPC_SETS || []).forEach(function (set) {
       var items = set.items.map(function (no) { return WORKS.filter(function (w) { return w.no === no; })[0]; }).filter(Boolean);
-      // Rows of three: two upright cards, then one sideways card, so both rows line up.
-      var wide = function (w) { var m = String(w.size).match(/([\d.]+)\s*[×x]\s*([\d.]+)/); return !!m && +m[1] > +m[2]; };
-      var tall = items.filter(function (w) { return !wide(w); }), flat = items.filter(wide), shown = [];
-      while (tall.length || flat.length) shown = shown.concat(tall.splice(0, flat.length ? 2 : 3), flat.splice(0, 1));
+      // One square like every print (Jon, Dec 18): the set's cards side by side, quick look on click.
       prints.insertAdjacentHTML('beforeend',
-        '<section class="set-plate" id="' + esc(set.id) + '" aria-label="' + esc(set.title) + '">' +
-          '<div class="set-cards">' + shown.map(function (w) {
-            return '<a class="set-card" href="' + pageUrl(w) + '" title="' + esc(w.title) + '"><img src="' + esc(sized(w.image, 480)) + '"' + dims(sized(w.image, 480)) + ' alt="' + esc(w.title) + '" loading="lazy" decoding="async"></a>';
-          }).join('') + '</div>' +
-          '<div class="set-text">' +
-            '<div><span class="mono mute">Set · ' + items.length + ' ' + esc(set.unit || 'postcards') + '</span><h2 class="display">' + esc(set.title) + '</h2>' +
-            '<p>' + esc(set.about) + '</p></div>' +
-            '<div class="set-buy">' + (set.buy
-              ? '<a class="btn" href="' + esc(set.buy) + '" rel="noopener">Buy the set · ' + esc(set.price) + '</a>'
-              : '<span class="btn" aria-disabled="true">Buy the set · ' + esc(set.price) + '</span>') +
-            '<span class="mono mute">' + (set.shipping === 'flat' ? '$8 flat shipping in the US.' : 'Free US shipping.') + (set.buy ? ' Checkout by Stripe.' : ' Checkout opens soon.') + '</span></div>' +
-          '</div>' +
-        '</section>');
+        '<button type="button" class="plate set-tile" id="' + esc(set.id) + '" data-set="' + esc(set.id) + '" aria-label="' + esc(set.title + ', ' + items.length + ' ' + (set.unit || 'postcards') + ', ' + set.price) + '">' +
+          '<span class="set-mosaic" style="--n:' + Math.min(3, items.length) + '">' + items.map(function (w) {
+            return '<img src="' + esc(sized(w.image, 480)) + '" alt="" loading="lazy" decoding="async">';
+          }).join('') + '</span>' +
+          '<span class="cap"><span>Set · ' + esc(set.title) + '</span></span>' +
+        '</button>');
       index.insertAdjacentHTML('beforeend',
         '<a class="index-row" href="#' + esc(set.id) + '" data-row="' + esc(set.id) + '"><span class="no">Set</span><span class="t">' + esc(set.title) + '</span><span class="p">' + esc(set.price) + '</span></a>');
     });
@@ -440,11 +458,11 @@
         entries.forEach(function (en) {
           if (!en.isIntersecting) return;
           Object.keys(rows).forEach(function (k) { rows[k].classList.remove('is-current'); rows[k].removeAttribute('aria-current'); });
-          var r = rows[en.target.getAttribute('data-work') || en.target.id];
+          var r = rows[en.target.getAttribute('data-work') || en.target.getAttribute('data-set')];
           if (r) { r.classList.add('is-current'); r.setAttribute('aria-current', 'true'); }
         });
       }, { rootMargin: '-45% 0px -45% 0px' });
-      prints.querySelectorAll('.plate, .set-plate').forEach(function (p) { io.observe(p); });
+      prints.querySelectorAll('.plate').forEach(function (p) { io.observe(p); });
     }
 
     bindQuick(prints);

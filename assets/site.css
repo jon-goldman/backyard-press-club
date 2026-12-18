@@ -880,7 +880,6 @@ img.ld-in { transition: opacity .5s ease; }
 
   /* Prints as squares, three across. */
   .split-main { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; align-items: start; }
-  .split-main .set-plate { grid-column: 1 / -1; }
   .plate, .plate.has-photo {
     height: auto; min-height: 0; padding: 0; aspect-ratio: 1 / 1; overflow: hidden; background: var(--paper);
   }
@@ -894,4 +893,16 @@ img.ld-in { transition: opacity .5s ease; }
   .plate .cap { left: 10px; right: 10px; bottom: 8px; z-index: 1; color: #fff; text-shadow: 0 1px 6px rgba(0, 0, 0, .45); font-size: 13px; }
   .plate .cap > span + span { display: none; }
   .plate.is-sold .cap { color: var(--ink); text-shadow: none; }
+
+  /* Sets as one square like the prints (Dec 18): the cards side by side, no shadows. */
+  .plate.set-tile { background: var(--paper); }
+  .set-mosaic { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 2px; }
+  .set-mosaic img { width: 100%; height: 100%; object-fit: cover; display: block; box-shadow: none; transition: transform .4s ease; }
+  .plate.set-tile:hover .set-mosaic img, .plate.set-tile:focus-visible .set-mosaic img { transform: scale(1.02); }
+  .ql .pic.set-pic { position: relative; padding: 0; min-height: 0; aspect-ratio: 1 / 1; background: var(--paper); }
+  .ql .set-in-list { display: block; }
+  .ql dd a { color: var(--ink); }
+
+  /* Tighter index rows, so more of the list sits beside the squares. */
+  .index-row { padding: 6px 0; font-size: 14px; }
 }
