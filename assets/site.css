@@ -979,3 +979,15 @@ img.ld-in { transition: opacity .5s ease; }
   .index-row.is-hover .t .tt { text-decoration: underline; text-underline-offset: 3px; }
   .index-row .vers { color: var(--mute); font-size: var(--t-small); white-space: nowrap; flex: none; }
 }
+
+/* Catalog grid (Jon, Dec 18): titles under the squares in black, not white over the print. */
+.cat-grid { row-gap: 20px; }
+.cat-grid .tile { aspect-ratio: auto; overflow: visible; color: var(--ink); }
+.cat-grid .tile-pic { position: relative; display: block; aspect-ratio: 1 / 1; overflow: hidden; background: var(--paper); }
+.cat-grid .tile .tile-cap { position: static; display: block; padding: 8px 0 0; text-shadow: none; color: var(--ink); font-size: var(--t-small); }
+.cat-grid .tile:hover .tile-cap { text-decoration: underline; text-underline-offset: 3px; }
+.cat-grid .tile.is-sold .tile-cap { color: var(--mute); }
+@media (max-width: 860px) {
+  .cat-grid { row-gap: 14px; }
+  .cat-grid .tile .tile-cap { padding: 6px 10px 0 0; font-size: 13px; }
+}

@@ -321,12 +321,10 @@
   function shop(root) {
     var list = root.querySelector('[data-list]');
     if (!list) return;
-    // Best first (BPC_SHOP_ORDER in works.js), then any work not listed, newest first. Sold out goes last.
-    var ranked = (window.BPC_SHOP_ORDER || []).map(function (no) {
-      for (var j = 0; j < WORKS.length; j++) if (WORKS[j].no === no) return j;
-      return -1;
-    }).filter(function (j, k, a) { return j >= 0 && a.indexOf(j) === k; });
-    var all = ranked.concat(WORKS.map(function (w, i) { return i; }).reverse().filter(function (i) { return ranked.indexOf(i) < 0; }));
+    // By number, BPC–001 first, as on computers (Jon, Dec 18). Sold out goes last.
+    var all = WORKS.map(function (w, i) { return i; }).sort(function (a, b) {
+      return String(WORKS[a].no).localeCompare(String(WORKS[b].no), undefined, { numeric: true });
+    });
     var order = all.filter(function (i) { return !isSold(WORKS[i]); }).concat(all.filter(function (i) { return isSold(WORKS[i]); }));
 
     // Fold works that share a title into one entry, at the place of the first.
@@ -345,18 +343,15 @@
           (isSold(w) ? '<span class="row-sub mono">Sold out</span>' : '') + '</a>';
       }
       var left = ws.filter(function (x) { return !isSold(x); }).length;
+      var mixed = ws.some(function (x) { return x.type !== w.type; });
       return '<details class="fold">' +
         '<summary class="row">' + titled(w.title, ws, 'row-title') +
-          '<span class="row-sub mono">' + ws.length + ' colorways' + (left ? '' : ' · Sold out') + '</span></summary>' +
+          '<span class="row-sub mono"><span class="sr">' + ws.length + ' versions</span><span aria-hidden="true">×' + ws.length + '</span>' + (left ? '' : ' · Sold out') + '</span></summary>' +
         '<div class="fold-in">' + ws.map(function (x) {
           return '<a class="sub' + (isSold(x) ? ' is-sold' : '') + '" href="' + pageUrl(x) + '">' +
-            '<span class="sub-title">' + dots(x) + esc(x.colorway) + '</span>' +
+            '<span class="sub-title">' + dots(x) + esc(x.colorway || x.type) + (mixed && x.colorway ? ' · ' + esc(x.type) : '') + '</span>' +
             '<span class="row-sub mono">' + esc(x.price) + ' · ' + availability(x) + '</span></a>';
         }).join('') + '</div></details>';
-    }
-    function group(name, ents) {
-      if (!ents.length) return '';
-      return '<section class="grp" aria-label="' + esc(name) + '"><h2 class="grp-h mono">' + esc(name) + '</h2>' + ents.map(row).join('') + '</section>';
     }
     var sets = (window.BPC_SETS || []).map(function (set) {
       var items = set.items.map(function (no) { return WORKS.filter(function (w) { return w.no === no; })[0]; }).filter(Boolean);
@@ -370,10 +365,8 @@
         '</div></details>';
     });
 
-    list.innerHTML =
-      group('Prints', entries.filter(function (ws) { return ws[0].type !== 'Postcard'; })) +
-      group('Postcards', entries.filter(function (ws) { return ws[0].type === 'Postcard'; })) +
-      (sets.length ? '<section class="grp" aria-label="Sets"><h2 class="grp-h mono">Sets</h2>' + sets.join('') + '</section>' : '');
+    // One list, prints and postcards together (Jon, Dec 18: sizes vary), the sets at the end.
+    list.innerHTML = '<section class="grp grp-all" aria-label="All prints">' + entries.map(row).join('') + sets.join('') + '</section>';
 
     // The opening: BPC_LEAD in works.js, or the first four in shop order.
     var leadNos = window.BPC_LEAD || [];
@@ -537,7 +530,9 @@
           var pic = w.image
             ? '<img src="' + esc(sized(w.image, 480)) + '" srcset="' + esc(sized(w.image, 480)) + ' 480w, ' + esc(sized(w.image, 1200)) + ' 1200w" sizes="(max-width: 860px) 50vw, 25vw" alt="" loading="lazy" decoding="async">'
             : '<span class="mat">' + picture(w, i) + '</span>';
-          return '<a class="tile' + (isSold(w) ? ' is-sold' : '') + '" href="' + pageUrl(w) + '" aria-label="' + esc(name + (isSold(w) ? ', sold out' : '')) + '">' + pic +
+          // The title sits under the square, in black, so it reads on light prints too (Jon, Dec 18).
+          return '<a class="tile' + (isSold(w) ? ' is-sold' : '') + '" href="' + pageUrl(w) + '" aria-label="' + esc(name + (isSold(w) ? ', sold out' : '')) + '">' +
+            '<span class="tile-pic">' + pic + '</span>' +
             '<span class="tile-cap" aria-hidden="true">' + esc(w.title) + (isSold(w) ? ' · Sold out' : '') + '</span></a>';
         }).join('') + '</div>';
       }
