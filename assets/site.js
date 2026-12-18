@@ -329,7 +329,7 @@
     }
     var sets = (window.BPC_SETS || []).map(function (set) {
       var items = set.items.map(function (no) { return WORKS.filter(function (w) { return w.no === no; })[0]; }).filter(Boolean);
-      return '<details class="fold" id="' + esc(set.id) + '">' +
+      return '<details class="fold" id="m-' + esc(set.id) + '">' +
         '<summary class="row">' + titled(set.title, items, 'row-title') +
           '<span class="row-sub mono">' + items.length + ' ' + esc(set.unit || 'postcards') + '</span></summary>' +
         '<div class="fold-in set-in"><p>' + esc(set.about) + '</p>' +
@@ -352,8 +352,102 @@
     lead(root, leadWs);
 
     // A link to a set (#postcard-set) opens it.
-    var h = location.hash.slice(1), el = h && document.getElementById(h);
+    var h = location.hash.slice(1), el = h && document.getElementById('m-' + h);
     if (el && el.tagName === 'DETAILS') el.open = true;
+  }
+
+  /* ---------- Shop on wide screens (Jon, Dec 18: keep the live site's left index on the computer) ----------
+     Fixed index of every work on the left, the prints scrolling on the right, quick look on click.
+     Phones get the opening and title list above instead; CSS shows one or the other. */
+  function shopSplit(root) {
+    var index = root.querySelector('[data-index]');
+    var prints = root.querySelector('[data-prints]');
+    // Best first (BPC_SHOP_ORDER in works.js), then any work not listed, newest first.
+    // Sold-out works move to the end so the shop opens on something you can buy.
+    var ranked = (window.BPC_SHOP_ORDER || []).map(function (no) {
+      for (var j = 0; j < WORKS.length; j++) if (WORKS[j].no === no) return j;
+      return -1;
+    }).filter(function (j, k, a) { return j >= 0 && a.indexOf(j) === k; });
+    var all = ranked.concat(WORKS.map(function (w, i) { return i; }).reverse().filter(function (i) { return ranked.indexOf(i) < 0; }));
+    var order = all.filter(function (i) { return !isSold(WORKS[i]); })
+      .concat(all.filter(function (i) { return isSold(WORKS[i]); }));
+
+    index.insertAdjacentHTML('beforeend', order.map(function (i) {
+      var w = WORKS[i], sold = isSold(w);
+      return '<a class="index-row' + (sold ? ' is-sold' : '') + '" href="#' + slug(w.no) + '-print" data-jump="' + i + '">' +
+        '<span class="no">' + esc(w.no) + '</span>' +
+        // Design polish 3 (Nov 28): colorways show as ink dots so every row stays one line.
+        '<span class="t"><span class="tt">' + esc(w.title) + '</span>' + (w.colorway ? '<span class="sr">, ' + esc(w.colorway) + '</span><span class="dots" aria-hidden="true" title="' + esc(w.colorway) + '">' + (w.inks || []).map(function (n) { return '<i style="background:' + hex(n) + '"></i>'; }).join('') + '</span>' : '') + '</span>' +
+        '<span class="p">' + (sold ? 'Sold out' : esc(w.price) + (isPre(w) ? ' · Preorder' : '')) + '</span></a>';
+    }).join(''));
+
+    prints.innerHTML = order.map(function (i) {
+      var w = WORKS[i], sold = isSold(w);
+      return '<button type="button" class="plate ' + (w.image ? 'has-photo' : 'fmt-' + format(w)) + (sold ? ' is-sold' : '') + '" style="--s:' + scaleOf(w) + '" id="' + slug(w.no) + '-print" data-work="' + i + '" aria-label="' + esc(w.no + ', ' + w.title + (w.colorway ? ', ' + w.colorway : '') + (sold ? ', sold out' : ', ' + w.price)) + '">' +
+        picture(w, i) +
+        '<span class="cap"><span>' + esc(w.no) + ' · ' + esc(w.title) + (!sold && hasPostcard(w) && w.type !== 'Postcard' ? ' · Also as a postcard' : '') + '</span>' +
+        // Design polish 5 (Nov 28, Jon: clean and simple): the shop caption carries size and price;
+        // the inks live on the print's own page.
+        '<span><span class="nw">' + esc(w.size) + '</span> · ' + (sold ? 'Sold out' : esc(w.price) + (isPre(w) ? ' · Preorder' : '')) + '</span></span>' +
+      '</button>';
+    }).join('');
+
+    // The first print is the first thing anyone sees: load it right away (Nov 28).
+    var first = prints.querySelector('.plate img');
+    if (first) { first.loading = 'eager'; first.setAttribute('fetchpriority', 'high'); }
+
+    // Sets (Nov 28): one product made of several works, sold on one Stripe link.
+    (window.BPC_SETS || []).forEach(function (set) {
+      var items = set.items.map(function (no) { return WORKS.filter(function (w) { return w.no === no; })[0]; }).filter(Boolean);
+      // Rows of three: two upright cards, then one sideways card, so both rows line up.
+      var wide = function (w) { var m = String(w.size).match(/([\d.]+)\s*[×x]\s*([\d.]+)/); return !!m && +m[1] > +m[2]; };
+      var tall = items.filter(function (w) { return !wide(w); }), flat = items.filter(wide), shown = [];
+      while (tall.length || flat.length) shown = shown.concat(tall.splice(0, flat.length ? 2 : 3), flat.splice(0, 1));
+      prints.insertAdjacentHTML('beforeend',
+        '<section class="set-plate" id="' + esc(set.id) + '" aria-label="' + esc(set.title) + '">' +
+          '<div class="set-cards">' + shown.map(function (w) {
+            return '<a class="set-card" href="' + pageUrl(w) + '" title="' + esc(w.title) + '"><img src="' + esc(sized(w.image, 480)) + '"' + dims(sized(w.image, 480)) + ' alt="' + esc(w.title) + '" loading="lazy" decoding="async"></a>';
+          }).join('') + '</div>' +
+          '<div class="set-text">' +
+            '<div><span class="mono mute">Set · ' + items.length + ' ' + esc(set.unit || 'postcards') + '</span><h2 class="display">' + esc(set.title) + '</h2>' +
+            '<p>' + esc(set.about) + '</p></div>' +
+            '<div class="set-buy">' + (set.buy
+              ? '<a class="btn" href="' + esc(set.buy) + '" rel="noopener">Buy the set · ' + esc(set.price) + '</a>'
+              : '<span class="btn" aria-disabled="true">Buy the set · ' + esc(set.price) + '</span>') +
+            '<span class="mono mute">' + (set.shipping === 'flat' ? '$8 flat shipping in the US.' : 'Free US shipping.') + (set.buy ? ' Checkout by Stripe.' : ' Checkout opens soon.') + '</span></div>' +
+          '</div>' +
+        '</section>');
+      index.insertAdjacentHTML('beforeend',
+        '<a class="index-row" href="#' + esc(set.id) + '" data-row="' + esc(set.id) + '"><span class="no">Set</span><span class="t">' + esc(set.title) + '</span><span class="p">' + esc(set.price) + '</span></a>');
+    });
+
+    // Index rows scroll the right column to their print instead of jumping the page.
+    index.addEventListener('click', function (e) {
+      var a = e.target.closest('[data-jump]');
+      if (!a) return;
+      e.preventDefault();
+      var el = document.getElementById(slug(WORKS[a.getAttribute('data-jump')].no) + '-print');
+      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (el) { el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); el.focus({ preventScroll: true }); }
+    });
+
+    // Mark the index row for the print in view.
+    if ('IntersectionObserver' in window) {
+      var rows = {};
+      index.querySelectorAll('[data-jump]').forEach(function (r) { rows[r.getAttribute('data-jump')] = r; });
+      index.querySelectorAll('[data-row]').forEach(function (r) { rows[r.getAttribute('data-row')] = r; });
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (!en.isIntersecting) return;
+          Object.keys(rows).forEach(function (k) { rows[k].classList.remove('is-current'); rows[k].removeAttribute('aria-current'); });
+          var r = rows[en.target.getAttribute('data-work') || en.target.id];
+          if (r) { r.classList.add('is-current'); r.setAttribute('aria-current', 'true'); }
+        });
+      }, { rootMargin: '-45% 0px -45% 0px' });
+      prints.querySelectorAll('.plate, .set-plate').forEach(function (p) { io.observe(p); });
+    }
+
+    bindQuick(prints);
   }
 
   /* ---------- Catalog ---------- */
@@ -746,7 +840,11 @@
     if (page === 'missing' && rescueMissing()) return;
     stats();
     signup();
-    if (page === 'shop') shop(document);
+    if (page === 'shop') {
+      var home = document.querySelector('[data-home]'), split = document.querySelector('[data-split]');
+      if (home) shop(home);
+      if (split) shopSplit(split);
+    }
     if (page === 'catalog') catalogue(document);
     if (page === 'printing') inkPicker(document);
     if (page === 'print') printPage(document.querySelector('[data-print]'));

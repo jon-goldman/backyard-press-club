@@ -679,6 +679,9 @@ img.ld-in { transition: opacity .5s ease; }
 .site-footer .bar { border-top-color: var(--rule); }
 
 .home { padding-block: 0 112px; }
+/* Phones get the opening and title list; wider screens keep the left index and prints (Jon, Dec 18). */
+@media (min-width: 861px) { .home { display: none; } }
+@media (max-width: 860px) { .shop-split { display: none; } }
 .home .lede { margin: 40px 0 8px; }
 .home-facts { margin: 0 0 56px; }
 
