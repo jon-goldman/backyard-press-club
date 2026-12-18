@@ -777,3 +777,23 @@ img.ld-in { transition: opacity .5s ease; }
   }
   .site-header.menu-open .nav a { font-size: 24px; min-height: 48px; }
 }
+/* Phone menu, round 2 (Jon, Dec 18): two-line icon that turns into an X, and the page dims behind the open menu. */
+.menu-dim { display: none; }
+@media (max-width: 860px) {
+  .menu-btn { width: 44px; justify-content: flex-end; }
+  .menu-icon { position: relative; display: block; width: 22px; height: 12px; }
+  .menu-icon i {
+    position: absolute; left: 0; right: 0; height: 2px; background: var(--ink);
+    transition: transform .2s ease, top .2s ease;
+  }
+  .menu-icon i:first-child { top: 0; }
+  .menu-icon i:last-child { top: 10px; }
+  .menu-open .menu-icon i:first-child { top: 5px; transform: rotate(45deg); }
+  .menu-open .menu-icon i:last-child { top: 5px; transform: rotate(-45deg); }
+  .menu-dim {
+    display: block; position: fixed; inset: 0; z-index: 29;
+    background: rgba(0, 0, 0, .4); opacity: 0; pointer-events: none; transition: opacity .2s ease;
+  }
+  .menu-lock .menu-dim { opacity: 1; pointer-events: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .menu-icon i, .menu-dim { transition: none; } }

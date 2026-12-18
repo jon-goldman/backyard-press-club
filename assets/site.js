@@ -844,12 +844,18 @@
     var btn = document.createElement('button');
     btn.type = 'button'; btn.className = 'menu-btn';
     btn.setAttribute('aria-controls', nav.id); btn.setAttribute('aria-expanded', 'false');
-    btn.textContent = 'Menu';
+    btn.setAttribute('aria-label', 'Menu');
+    btn.innerHTML = '<span class="menu-icon" aria-hidden="true"><i></i><i></i></span>';
     bar.insertBefore(btn, nav);
+    var dim = document.createElement('div');
+    dim.className = 'menu-dim';
+    document.body.appendChild(dim);
+    dim.addEventListener('click', function () { set(false); });
     function set(open) {
       header.classList.toggle('menu-open', open);
+      document.documentElement.classList.toggle('menu-lock', open);
       btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-      btn.textContent = open ? 'Close' : 'Menu';
+      btn.setAttribute('aria-label', open ? 'Close menu' : 'Menu');
     }
     btn.addEventListener('click', function () { set(!header.classList.contains('menu-open')); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') set(false); });
