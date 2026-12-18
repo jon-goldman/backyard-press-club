@@ -772,8 +772,7 @@ img.ld-in { transition: opacity .5s ease; }
   }
   .site-header .nav { display: none; }
 }
-/* Phone menu, round 2 (Jon, Dec 18): two-line icon that turns into an X, and the page dims behind the open menu. */
-.menu-dim { display: none; }
+/* Phone menu icon (Jon, Dec 18): two lines that turn into an X. */
 @media (max-width: 860px) {
   .menu-btn { width: 44px; justify-content: flex-end; }
   .menu-icon { position: relative; display: block; width: 22px; height: 12px; }
@@ -785,13 +784,8 @@ img.ld-in { transition: opacity .5s ease; }
   .menu-icon i:last-child { top: 10px; }
   .menu-open .menu-icon i:first-child { top: 5px; transform: rotate(45deg); }
   .menu-open .menu-icon i:last-child { top: 5px; transform: rotate(-45deg); }
-  .menu-dim {
-    display: block; position: fixed; inset: 0; z-index: 28;
-    background: rgba(0, 0, 0, .4); opacity: 0; pointer-events: none; transition: opacity .2s ease;
-  }
-  .menu-lock .menu-dim { opacity: 1; pointer-events: auto; }
 }
-@media (prefers-reduced-motion: reduce) { .menu-icon i, .menu-dim { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .menu-icon i { transition: none; } }
 
 /* Computer menu while scrolling (Jon picked "out of the way", Dec 18): slides up while you scroll down,
    back as soon as you scroll up. JS sets .scroll-down on <html>. */
@@ -805,59 +799,23 @@ img.ld-in { transition: opacity .5s ease; }
   .site-header, .split-side, .pp-text, .pp-fig { transition: none !important; }
 }
 
-/* Phone open menu, trial versions A to E (Jon, Dec 18). html[data-pmenu] picks one; remove the rest once he picks. */
+/* Phone open menu (Jon picked "whole screen", Dec 18): white page under the bar, big page names,
+   Instagram and one shipping line at the bottom. */
 .pmenu { display: none; }
 @media (max-width: 860px) {
   .pmenu {
-    display: block; position: fixed; z-index: 29; top: var(--hh, 58px); left: 0; right: 0;
-    background: var(--paper); padding: 8px 20px 24px;
-    visibility: hidden; opacity: 0; transition: opacity .2s ease, transform .25s ease, visibility 0s .25s;
+    display: flex; flex-direction: column; position: fixed; z-index: 29; top: var(--hh, 58px); left: 0; right: 0; bottom: 0;
+    background: var(--paper); padding: 24px 20px 28px;
+    visibility: hidden; opacity: 0; transition: opacity .2s ease, visibility 0s .2s;
   }
-  .menu-lock .pmenu { visibility: visible; opacity: 1; transition: opacity .2s ease, transform .25s ease; }
+  .menu-lock .pmenu { visibility: visible; opacity: 1; transition: opacity .2s ease; }
   .pm-links { display: flex; flex-direction: column; }
-  .pm-links a { display: flex; align-items: center; gap: 14px; color: var(--ink); min-height: 48px; }
-  .pm-no, .pm-img { display: none; }
-  .pm-foot { display: none; }
-  .pm-pick { display: flex; gap: 4px; align-items: center; margin-top: 20px; font-family: var(--mono); font-size: 12px; color: var(--mute); }
-  .pm-pick span { margin-right: 6px; }
-  .pm-pick button { font: inherit; width: 30px; height: 30px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); }
-  .pm-pick button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-
-  /* A. Whole screen: white page, big names, a few facts at the bottom. No dimming needed. */
-  [data-pmenu="A"] .pmenu { bottom: 0; display: flex; flex-direction: column; padding: 24px 20px 28px; }
-  [data-pmenu="A"] .pm-links a { font-size: 40px; font-weight: 600; line-height: 1.1; min-height: 58px; letter-spacing: -.01em; }
-  [data-pmenu="A"] .pm-links a[aria-current="page"] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
-  [data-pmenu="A"] .pm-foot { display: grid; gap: 6px; margin-top: auto; font-family: var(--mono); font-size: 12px; color: var(--mute); }
-  [data-pmenu="A"] .pm-foot a { color: var(--ink); }
-  [data-pmenu="A"] .menu-dim { display: none; }
-
-  /* B. Side panel: slides in from the right over the dimmed page. */
-  [data-pmenu="B"] .pmenu { left: auto; width: 78%; bottom: 0; padding: 20px 24px; transform: translateX(100%); display: flex; flex-direction: column; }
-  [data-pmenu="B"].menu-lock .pmenu { transform: none; }
-  [data-pmenu="B"] .pm-links a { font-size: 26px; min-height: 56px; }
-  [data-pmenu="B"] .pm-links a[aria-current="page"] { font-weight: 600; }
-  [data-pmenu="B"] .pm-foot { display: grid; gap: 6px; margin-top: auto; font-family: var(--mono); font-size: 12px; color: var(--mute); }
-  [data-pmenu="B"] .pm-foot a { color: var(--ink); }
-
-  /* C. With prints: each page is a tile with a print on it, two across. */
-  [data-pmenu="C"] .pm-links { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 14px; padding-top: 8px; }
-  [data-pmenu="C"] .pm-links a { flex-direction: column; align-items: stretch; gap: 8px; font-size: 17px; font-weight: 600; }
-  [data-pmenu="C"] .pm-img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
-  [data-pmenu="C"] .pm-links a[aria-current="page"] .pm-name { text-decoration: underline; text-underline-offset: 4px; }
-
-  /* D. Small card: a compact list right under the icon, the page dimmed behind. */
-  [data-pmenu="D"] .pmenu { left: auto; right: 12px; top: calc(var(--hh, 58px) - 4px); min-width: 210px; padding: 6px 20px; border: 1px solid var(--ink); }
-  [data-pmenu="D"] .pm-links a { justify-content: flex-end; font-size: 20px; }
-  [data-pmenu="D"] .pm-links a + a { border-top: 1px solid var(--rule); }
-  [data-pmenu="D"] .pm-links a[aria-current="page"] { font-weight: 600; }
-  [data-pmenu="D"] .pm-pick { margin: 8px 0 10px; justify-content: flex-end; }
-
-  /* E. Numbered: big tight names with small numbers, like a contents page. */
-  [data-pmenu="E"] .pmenu { padding: 12px 20px 28px; }
-  [data-pmenu="E"] .pm-links a { font-size: 34px; font-weight: 600; min-height: 50px; align-items: baseline; gap: 16px; }
-  [data-pmenu="E"] .pm-no { display: inline; font-family: var(--mono); font-size: 12px; font-weight: 400; color: var(--mute); width: 20px; }
-  [data-pmenu="E"] .pm-links a:not([aria-current="page"]) .pm-name { color: var(--ink); }
-  [data-pmenu="E"] .pm-links a[aria-current="page"] .pm-no { color: var(--ink); }
-  [data-pmenu="E"] .pm-links a[aria-current="page"] .pm-name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+  .pm-links a {
+    display: flex; align-items: center; color: var(--ink); min-height: 58px;
+    font-size: 40px; font-weight: 600; line-height: 1.1; letter-spacing: -.01em;
+  }
+  .pm-links a[aria-current="page"] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+  .pm-foot { display: grid; gap: 6px; margin-top: auto; font-family: var(--mono); font-size: 12px; color: var(--mute); }
+  .pm-foot a { color: var(--ink); }
 }
 @media (max-width: 860px) and (prefers-reduced-motion: reduce) { .pmenu { transition: none !important; } }

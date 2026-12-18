@@ -858,47 +858,19 @@
     btn.setAttribute('aria-label', 'Menu');
     btn.innerHTML = '<span class="menu-icon" aria-hidden="true"><i></i><i></i></span>';
     bar.insertBefore(btn, nav);
-    var base = ((document.querySelector('script[src*="site.js"]') || {}).src || '').replace(/assets\/site\.js.*$/, '');
-    var pics = { 'index.html': 'green-water', 'catalog.html': 'matador', 'printing.html': 'flowers-4', 'info.html': 'tree-sunflower-red' };
     var pm = document.createElement('div');
     pm.className = 'pmenu'; pm.id = 'phone-menu';
     var links = document.createElement('nav');
     links.className = 'pm-links'; links.setAttribute('aria-label', 'Main');
-    nav.querySelectorAll('a').forEach(function (a, i) {
-      var l = a.cloneNode(false), file = (a.getAttribute('href') || '').split('/').pop();
-      l.innerHTML = '<img class="pm-img" alt="" loading="lazy" src="' + base + 'images/480/' + (pics[file] || 'green-water') + '.jpg">' +
-        '<span class="pm-no">0' + (i + 1) + '</span><span class="pm-name"></span>';
-      l.querySelector('.pm-name').textContent = a.textContent;
-      links.appendChild(l);
-    });
+    nav.querySelectorAll('a').forEach(function (a) { links.appendChild(a.cloneNode(true)); });
     pm.appendChild(links);
     var foot = document.createElement('div');
     foot.className = 'pm-foot';
     foot.innerHTML = '<span>Signed and numbered. Ships from Brooklyn.</span><a href="https://www.instagram.com/backyardpress.club/">Instagram</a>';
     pm.appendChild(foot);
-    /* Trial picker for the open-menu versions, preview only. */
-    var v = 'A';
-    try { v = sessionStorage.getItem('bpc-pmenu') || v; } catch (e) {}
-    function usePm(x) {
-      v = x; document.documentElement.setAttribute('data-pmenu', x);
-      try { sessionStorage.setItem('bpc-pmenu', x); } catch (e) {}
-      pm.querySelectorAll('.pm-pick button').forEach(function (b) { b.setAttribute('aria-pressed', b.textContent === x ? 'true' : 'false'); });
-    }
-    if (!/backyardpress\.club$/.test(location.hostname)) {
-      var pk = document.createElement('div');
-      pk.className = 'pm-pick';
-      pk.innerHTML = '<span>Version</span>' + ['A', 'B', 'C', 'D', 'E'].map(function (n) { return '<button type="button">' + n + '</button>'; }).join('');
-      pk.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) usePm(b.textContent); });
-      pm.appendChild(pk);
-    }
     document.body.appendChild(pm);
-    usePm(v);
     btn.setAttribute('aria-controls', 'phone-menu');
     pm.addEventListener('click', function (e) { if (e.target.closest('a')) set(false); });
-    var dim = document.createElement('div');
-    dim.className = 'menu-dim';
-    document.body.appendChild(dim);
-    dim.addEventListener('click', function () { set(false); });
     function set(open) {
       document.documentElement.style.setProperty('--hh', Math.round(header.getBoundingClientRect().bottom) + 'px');
       header.classList.toggle('menu-open', open);
