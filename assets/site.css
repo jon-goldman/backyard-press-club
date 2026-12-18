@@ -819,3 +819,24 @@ img.ld-in { transition: opacity .5s ease; }
   .pm-foot a { color: var(--ink); }
 }
 @media (max-width: 860px) and (prefers-reduced-motion: reduce) { .pmenu { transition: none !important; } }
+
+/* Catalog grid: full-bleed squares, two across on phones, four on computers (Jon, Dec 18). */
+.cat-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; padding-top: 0;
+  margin: 40px calc(50% - 50vw) 0;
+}
+.cat-grid .tile { position: relative; display: block; aspect-ratio: 1 / 1; overflow: hidden; background: var(--paper); color: #fff; }
+.cat-grid .tile img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s ease; }
+.cat-grid .tile:hover img { transform: scale(1.02); }
+.cat-grid .tile.is-sold img { opacity: .55; }
+.cat-grid .tile .mat { display: grid; place-items: center; width: 100%; height: 100%; }
+.tile-cap {
+  position: absolute; left: 14px; right: 14px; bottom: 12px; font-size: 14px; line-height: 1.25;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, .45);
+}
+.cat-grid .tile.is-sold .tile-cap { color: var(--ink); text-shadow: none; }
+@media (max-width: 860px) {
+  .cat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 28px; }
+  .tile-cap { left: 10px; right: 10px; bottom: 8px; font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .cat-grid .tile img { transition: none; } }
