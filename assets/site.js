@@ -835,7 +835,29 @@
     return false;
   }
 
+  /* Phones: the page names fold behind a Menu button in the upper right (Jon, Dec 18). */
+  function phoneMenu() {
+    var header = document.querySelector('.site-header'), bar = header && header.querySelector('.bar'),
+        nav = bar && bar.querySelector('.nav');
+    if (!nav) return;
+    nav.id = nav.id || 'main-nav';
+    var btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'menu-btn';
+    btn.setAttribute('aria-controls', nav.id); btn.setAttribute('aria-expanded', 'false');
+    btn.textContent = 'Menu';
+    bar.insertBefore(btn, nav);
+    function set(open) {
+      header.classList.toggle('menu-open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      btn.textContent = open ? 'Close' : 'Menu';
+    }
+    btn.addEventListener('click', function () { set(!header.classList.contains('menu-open')); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') set(false); });
+    nav.addEventListener('click', function (e) { if (e.target.closest('a')) set(false); });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
+    phoneMenu();
     var page = document.body.getAttribute('data-page');
     if (page === 'missing' && rescueMissing()) return;
     stats();
