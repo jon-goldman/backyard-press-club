@@ -243,11 +243,18 @@
     var m = String(w.size).match(/([\d.]+)\s*[×x]\s*([\d.]+)/);
     return m ? [+m[1], +m[2]] : [8, 10];
   }
-  // A thumbnail at true relative size: --w and --h are inches; CSS turns them into pixels.
+  // A thumbnail the height of a capital letter, in the print's own shape (Jon, Dec 17: "word size").
+  // Sized in em, so it follows the title. Landscape ones get a little more height so they don't look tiny.
   function thumb(w) {
-    var d = inchesOf(w);
-    return '<span class="th" style="--w:' + d[0] + ';--h:' + d[1] + '">' +
+    var d = inchesOf(w), k = d[1] >= d[0] ? .76 : .76 * 1.25 * d[1] / d[0];
+    return '<span class="th" style="--th:' + k.toFixed(3) + 'em;--tw:' + (k * d[0] / d[1]).toFixed(3) + 'em">' +
       (w.image ? '<img src="' + esc(sized(w.image, 480)) + '" alt="" loading="lazy" decoding="async">' : '') + '</span>';
+  }
+  // The title with its thumbnails after the last word, kept together so they wrap as one.
+  function titled(title, ws, cls) {
+    var words = String(title).split(' '), last = words.pop();
+    return '<span class="' + cls + '">' + (words.length ? esc(words.join(' ')) + ' ' : '') +
+      '<span class="nw">' + esc(last) + '<span class="ths">' + ws.map(thumb).join('') + '</span></span></span>';
   }
   function availability(w) { return isSold(w) ? 'Sold out' : 'Available'; }
 
@@ -311,21 +318,17 @@
     function row(ws) {
       var w = ws[0];
       if (ws.length === 1) {
-        return '<a class="row' + (isSold(w) ? ' is-sold' : '') + '" href="' + pageUrl(w) + '">' +
-          '<span class="row-t"><span class="row-title">' + esc(w.title) + '</span>' +
-          '<span class="row-sub mono">' + esc(w.price) + ' · ' + availability(w) + '</span></span>' +
-          '<span class="ths">' + thumb(w) + '</span></a>';
+        return '<a class="row' + (isSold(w) ? ' is-sold' : '') + '" href="' + pageUrl(w) + '">' + titled(w.title, ws, 'row-title') +
+          (isSold(w) ? '<span class="row-sub mono">Sold out</span>' : '') + '</a>';
       }
       var left = ws.filter(function (x) { return !isSold(x); }).length;
       return '<details class="fold">' +
-        '<summary class="row"><span class="row-t"><span class="row-title">' + esc(w.title) + '</span>' +
-          '<span class="row-sub mono">' + ws.length + ' colorways · ' + esc(w.price) + ' · ' + (left ? 'Available' : 'Sold out') + '</span></span>' +
-          '<span class="ths">' + ws.map(thumb).join('') + '</span></summary>' +
+        '<summary class="row">' + titled(w.title, ws, 'row-title') +
+          '<span class="row-sub mono">' + ws.length + ' colorways' + (left ? '' : ' · Sold out') + '</span></summary>' +
         '<div class="fold-in">' + ws.map(function (x) {
           return '<a class="sub' + (isSold(x) ? ' is-sold' : '') + '" href="' + pageUrl(x) + '">' +
-            '<span class="row-t"><span class="sub-title">' + dots(x) + esc(x.colorway) + '</span>' +
-            '<span class="row-sub mono">' + esc(x.price) + ' · ' + availability(x) + '</span></span>' +
-            '<span class="ths">' + thumb(x) + '</span></a>';
+            '<span class="sub-title">' + dots(x) + esc(x.colorway) + '</span>' +
+            '<span class="row-sub mono">' + esc(x.price) + ' · ' + availability(x) + '</span></a>';
         }).join('') + '</div></details>';
     }
     function group(name, ents) {
@@ -335,9 +338,8 @@
     var sets = (window.BPC_SETS || []).map(function (set) {
       var items = set.items.map(function (no) { return WORKS.filter(function (w) { return w.no === no; })[0]; }).filter(Boolean);
       return '<details class="fold" id="' + esc(set.id) + '">' +
-        '<summary class="row"><span class="row-t"><span class="row-title">' + esc(set.title) + '</span>' +
-          '<span class="row-sub mono">' + items.length + ' ' + esc(set.unit || 'postcards') + ' · ' + esc(set.price) + ' · Available</span></span>' +
-          '<span class="ths">' + items.map(thumb).join('') + '</span></summary>' +
+        '<summary class="row">' + titled(set.title, items, 'row-title') +
+          '<span class="row-sub mono">' + items.length + ' ' + esc(set.unit || 'postcards') + '</span></summary>' +
         '<div class="fold-in set-in"><p>' + esc(set.about) + '</p>' +
           (set.buy ? '<a class="btn" href="' + esc(set.buy) + '" rel="noopener">Buy the set · ' + esc(set.price) + '</a>'
                    : '<span class="btn" aria-disabled="true">Buy the set · ' + esc(set.price) + '</span>') +
