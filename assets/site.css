@@ -797,3 +797,55 @@ img.ld-in { transition: opacity .5s ease; }
   .menu-lock .menu-dim { opacity: 1; pointer-events: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .menu-icon i, .menu-dim { transition: none; } }
+
+/* Computer menu while scrolling, trial versions (Jon, Dec 18). html[data-menu] is set from ?menu=1..5. */
+@media (min-width: 861px) {
+  .site-header .bar { transition: padding .2s ease; }
+  .site-header { transition: transform .25s ease; }
+  .split-side, .pp-text, .pp-fig { transition: top .25s ease; }
+  /* 1 Hairline: a thin rule under the menu once the page moves. */
+  [data-menu="1"].scrolled .site-header { box-shadow: 0 1px 0 var(--rule); }
+  /* 2 Smaller: the bar tightens and the type drops a size. */
+  [data-menu="2"].scrolled { --head: 50px; }
+  [data-menu="2"].scrolled .site-header .wrap { padding-top: 8px; }
+  [data-menu="2"].scrolled .site-header .bar { padding-bottom: 6px; }
+  [data-menu="2"] .brand span, [data-menu="2"] .nav { transition: font-size .2s ease; }
+  [data-menu="2"].scrolled .brand span { font-size: 18px; }
+  [data-menu="2"].scrolled .nav { font-size: 15px; }
+  [data-menu="2"].scrolled .site-header { box-shadow: 0 1px 0 var(--rule); }
+  /* 3 Out of the way: slides up while you scroll down, back as soon as you scroll up. */
+  [data-menu="3"].scroll-down .site-header { transform: translateY(-100%); }
+  [data-menu="3"].scroll-down { --head: 0px; }
+  /* 4 Fade: prints fade out under the menu instead of being cut off. */
+  [data-menu="4"] .site-header::after {
+    content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 40px; pointer-events: none;
+    background: linear-gradient(var(--paper), rgba(255, 255, 255, 0));
+  }
+  /* 5 In the column: the menu scrolls away; the page names join the top of the left index. */
+  [data-menu="5"] .site-header { position: static; }
+  [data-menu="5"] { --head: 0px; }
+  .side-pages { display: none; }
+  [data-menu="5"] .side-pages {
+    display: flex; flex: none; gap: 0 22px; font-size: 15px; margin-bottom: 20px;
+    max-height: 0; opacity: 0; overflow: hidden; transition: max-height .25s ease, opacity .25s ease;
+  }
+  [data-menu="5"].scrolled .side-pages { max-height: 48px; opacity: 1; }
+  [data-menu="5"] .side-pages a { min-height: 32px; display: inline-flex; align-items: center; color: var(--ink); }
+  [data-menu="5"] .side-pages a[aria-current="page"] { text-decoration: underline; text-underline-offset: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-header, .site-header .bar, .split-side, .side-pages { transition: none !important; }
+}
+
+/* Phone menu, round 3: each page on its own row with a rule between, so they read as separate (Jon, Dec 18). */
+@media (max-width: 860px) {
+  .site-header.menu-open .nav { padding: 4px 0 20px; align-items: stretch; }
+  .site-header.menu-open .nav a {
+    min-height: 60px; font-size: 24px; border-top: 1px solid var(--rule);
+    justify-content: space-between; padding: 0;
+  }
+  .site-header.menu-open .nav a:last-child { border-bottom: 1px solid var(--rule); }
+  .site-header.menu-open .nav a::after { content: "→"; font-size: 20px; color: var(--mute); }
+  .site-header.menu-open .nav a[aria-current="page"] { text-decoration: none; }
+  .site-header.menu-open .nav a[aria-current="page"]::after { content: "•"; color: var(--ink); }
+}

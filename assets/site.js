@@ -835,6 +835,32 @@
     return false;
   }
 
+  /* Computer menu while scrolling: trial versions, picked with ?menu=1..5 (Jon, Dec 18).
+     Remembered for the visit so it carries across pages. Remove the losers once Jon picks. */
+  function menuTrial() {
+    var m = (location.search.match(/[?&]menu=(\d)/) || [])[1];
+    try { if (m) sessionStorage.setItem('bpc-menu', m); else m = sessionStorage.getItem('bpc-menu'); } catch (e) {}
+    if (!m || m === '0') return;
+    var root = document.documentElement, last = window.scrollY;
+    root.setAttribute('data-menu', m);
+    if (m === '5') {
+      var side = document.querySelector('.split-side'), nav = document.querySelector('.site-header .nav');
+      if (side && nav) {
+        var copy = nav.cloneNode(true);
+        copy.removeAttribute('id'); copy.className = 'side-pages'; copy.setAttribute('aria-hidden', 'true');
+        copy.querySelectorAll('a').forEach(function (a) { a.tabIndex = -1; });
+        side.insertBefore(copy, side.firstChild);
+      } else root.setAttribute('data-menu', '2');
+    }
+    function tick() {
+      var y = window.scrollY;
+      root.classList.toggle('scrolled', y > 40);
+      if (Math.abs(y - last) > 6) { root.classList.toggle('scroll-down', y > last && y > 120); last = y; }
+    }
+    window.addEventListener('scroll', tick, { passive: true });
+    tick();
+  }
+
   /* Phones: the page names fold behind a Menu button in the upper right (Jon, Dec 18). */
   function phoneMenu() {
     var header = document.querySelector('.site-header'), bar = header && header.querySelector('.bar'),
@@ -864,6 +890,7 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     phoneMenu();
+    menuTrial();
     var page = document.body.getAttribute('data-page');
     if (page === 'missing' && rescueMissing()) return;
     stats();
