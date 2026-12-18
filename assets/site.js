@@ -400,13 +400,35 @@
     var order = all.filter(function (i) { return !isSold(WORKS[i]); })
       .concat(all.filter(function (i) { return isSold(WORKS[i]); }));
 
-    index.insertAdjacentHTML('beforeend', order.map(function (i) {
-      var w = WORKS[i], sold = isSold(w);
-      return '<a class="index-row' + (sold ? ' is-sold' : '') + '" href="#' + slug(w.no) + '-print" data-jump="' + i + '">' +
+    // Works that share a title (colorways, a postcard and its print) fold into one index row (Jon, Dec 18),
+    // and their squares sit together in the grid.
+    var groups = [], byTitle = {}, rowOf = {};
+    order.forEach(function (i) {
+      var t = WORKS[i].title;
+      if (!byTitle[t]) { byTitle[t] = []; groups.push(byTitle[t]); }
+      byTitle[t].push(i);
+    });
+    order = [].concat.apply([], groups);
+    groups.forEach(function (g) { g.forEach(function (i) { rowOf[i] = String(g[0]); }); });
+
+    index.insertAdjacentHTML('beforeend', groups.map(function (g) {
+      var w = WORKS[g[0]], sold = g.every(function (i) { return isSold(WORKS[i]); });
+      var label;
+      if (g.length > 1) {
+        var cents = g.filter(function (i) { return !isSold(WORKS[i]); }).map(function (i) { return Number(String(WORKS[i].price).replace(/[^\d.]/g, '')); });
+        var lo = Math.min.apply(null, cents), hi = Math.max.apply(null, cents);
+        label = sold ? 'Sold out' : (lo === hi ? '$' + lo : '$' + lo + '–' + hi);
+      } else {
+        label = sold ? 'Sold out' : esc(w.price) + (isPre(w) ? ' · Preorder' : '');
+      }
+      return '<a class="index-row' + (sold ? ' is-sold' : '') + '" href="#' + slug(w.no) + '-print" data-jump="' + g[0] + '">' +
         '<span class="no">' + esc(w.no) + '</span>' +
-        // Design polish 3 (Nov 28): colorways show as ink dots so every row stays one line.
-        '<span class="t"><span class="tt">' + esc(w.title) + '</span>' + (w.colorway ? '<span class="sr">, ' + esc(w.colorway) + '</span><span class="dots" aria-hidden="true" title="' + esc(w.colorway) + '">' + (w.inks || []).map(function (n) { return '<i style="background:' + hex(n) + '"></i>'; }).join('') + '</span>' : '') + '</span>' +
-        '<span class="p">' + (sold ? 'Sold out' : esc(w.price) + (isPre(w) ? ' · Preorder' : '')) + '</span></a>';
+        '<span class="t"><span class="tt">' + esc(w.title) + '</span>' +
+          (g.length > 1 ? '<span class="vers" title="' + g.length + ' versions"><span class="sr">, ' + g.length + ' versions</span><span aria-hidden="true">×' + g.length + '</span></span>'
+            // Design polish 3 (Nov 28): a single colorway shows as ink dots so every row stays one line.
+            : (w.colorway ? '<span class="sr">, ' + esc(w.colorway) + '</span><span class="dots" aria-hidden="true" title="' + esc(w.colorway) + '">' + (w.inks || []).map(function (n) { return '<i style="background:' + hex(n) + '"></i>'; }).join('') + '</span>' : '')) +
+        '</span>' +
+        '<span class="p">' + label + '</span></a>';
     }).join(''));
 
     prints.innerHTML = order.map(function (i) {
@@ -449,16 +471,31 @@
       if (el) { el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); el.focus({ preventScroll: true }); }
     });
 
+    // The index row for a square: one row per title, one per set.
+    var rows = {};
+    index.querySelectorAll('[data-jump]').forEach(function (r) { rows[r.getAttribute('data-jump')] = r; });
+    index.querySelectorAll('[data-row]').forEach(function (r) { rows[r.getAttribute('data-row')] = r; });
+    function rowFor(el) {
+      var k = el.getAttribute('data-work');
+      return k !== null ? rows[rowOf[k]] : rows[el.getAttribute('data-set')];
+    }
+    // Hovering a square underlines its row (Jon, Dec 18: no titles on the squares).
+    prints.addEventListener('mouseover', function (e) {
+      var p = e.target.closest('.plate'), r = p && rowFor(p);
+      index.querySelectorAll('.is-hover').forEach(function (x) { if (x !== r) x.classList.remove('is-hover'); });
+      if (r) r.classList.add('is-hover');
+    });
+    prints.addEventListener('mouseleave', function () {
+      index.querySelectorAll('.is-hover').forEach(function (x) { x.classList.remove('is-hover'); });
+    });
+
     // Mark the index row for the print in view.
     if ('IntersectionObserver' in window) {
-      var rows = {};
-      index.querySelectorAll('[data-jump]').forEach(function (r) { rows[r.getAttribute('data-jump')] = r; });
-      index.querySelectorAll('[data-row]').forEach(function (r) { rows[r.getAttribute('data-row')] = r; });
       var io = new IntersectionObserver(function (entries) {
         entries.forEach(function (en) {
           if (!en.isIntersecting) return;
           Object.keys(rows).forEach(function (k) { rows[k].classList.remove('is-current'); rows[k].removeAttribute('aria-current'); });
-          var r = rows[en.target.getAttribute('data-work') || en.target.getAttribute('data-set')];
+          var r = rowFor(en.target);
           if (r) { r.classList.add('is-current'); r.setAttribute('aria-current', 'true'); }
         });
       }, { rootMargin: '-45% 0px -45% 0px' });
