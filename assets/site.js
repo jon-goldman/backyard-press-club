@@ -216,7 +216,6 @@
     for (var i = 0; i < WORKS.length; i++) if (slug(WORKS[i].no) === h) { openQuick(i); return; }
   }
 
-  /* ---------- Shop (board C: fixed index on the left, prints scrolling on the right) ---------- */
   // The mat follows the real format, so size reads at a glance.
   function format(w) {
     var s = String(w.size).toUpperCase();
@@ -235,95 +234,128 @@
     return (.3 + .7 * r).toFixed(2);
   }
 
+  /* ---------- Shop (Dec 17 redesign, Jon picked list layout 1) ----------
+     One list of titles in three groups: Prints, Postcards, Sets. Works that share a title
+     (the Tree colorways) fold into one row that opens to show each colorway.
+     Small thumbnails sit to the right of each title, all at the same scale (Jon: not to the left).
+     Above the list, the lead print pulls apart into its inks. */
+  function inchesOf(w) {
+    var m = String(w.size).match(/([\d.]+)\s*[×x]\s*([\d.]+)/);
+    return m ? [+m[1], +m[2]] : [8, 10];
+  }
+  // A thumbnail at true relative size: --w and --h are inches; CSS turns them into pixels.
+  function thumb(w) {
+    var d = inchesOf(w);
+    return '<span class="th" style="--w:' + d[0] + ';--h:' + d[1] + '">' +
+      (w.image ? '<img src="' + esc(sized(w.image, 480)) + '" alt="" loading="lazy" decoding="async">' : '') + '</span>';
+  }
+  function availability(w) { return isSold(w) ? 'Sold out' : 'Available'; }
+
+  function lead(root, w) {
+    var box = root.querySelector('[data-lead]');
+    if (!box || !w) return;
+    var sheets = [{ name: String(w.paper).split(',')[0], sub: 'Paper' }].concat(w.inks.map(function (n, k) {
+      return { name: n, sub: 'Pass ' + (k + 1), src: w.layers[k] };
+    }));
+    var d = inchesOf(w);
+    box.innerHTML =
+      '<button type="button" class="lead-view" data-lead-toggle aria-label="Pull the inks of ' + esc(w.title) + ' apart or stack them back" style="--ar:' + d[0] + ' / ' + d[1] + '">' +
+        '<span class="stack3d" style="--n:' + sheets.length + '">' + sheets.map(function (s, k) {
+          return s.src
+            ? '<img class="sheet3d ink" style="--i:' + k + '" src="' + esc(s.src) + '" alt="">'
+            : '<span class="sheet3d paper" style="--i:' + k + '"></span>';
+        }).join('') + '</span>' +
+      '</button>' +
+      '<div class="lead-text">' +
+        '<ol class="lead-inks">' + sheets.slice().reverse().map(function (s) {
+          return '<li><i style="background:' + (s.src ? hex(s.name) : '#fff') + '"></i>' + esc(s.name) + '</li>';
+        }).join('') + '</ol>' +
+        '<p class="lead-cap"><a href="' + pageUrl(w) + '">' + esc(w.title) + '</a> <span class="mute">' + esc(w.inks.length) + ' inks on ' + esc(String(w.paper).split(',')[0]) + ', ' + esc(w.size) + '</span></p>' +
+        '<button type="button" class="lead-btn" data-lead-toggle>Stack</button>' +
+      '</div>';
+    var stack = box.querySelector('.stack3d'), btn = box.querySelector('.lead-btn');
+    var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function set(open) {
+      box.classList.toggle('is-open', open);
+      stack.classList.toggle('open', open);
+      btn.textContent = open ? 'Stack' : 'Pull apart';
+    }
+    box.querySelectorAll('[data-lead-toggle]').forEach(function (b) {
+      b.addEventListener('click', function () { set(!stack.classList.contains('open')); });
+    });
+    // Starts as the finished print, then pulls apart once, so the inks are the first thing you see move.
+    set(false);
+    setTimeout(function () { set(true); }, still ? 0 : 900);
+  }
+
   function shop(root) {
-    var index = root.querySelector('[data-index]');
-    var prints = root.querySelector('[data-prints]');
-    // Best first (BPC_SHOP_ORDER in works.js), then any work not listed, newest first.
-    // Sold-out works move to the end so the shop opens on something you can buy.
+    var list = root.querySelector('[data-list]');
+    if (!list) return;
+    // Best first (BPC_SHOP_ORDER in works.js), then any work not listed, newest first. Sold out goes last.
     var ranked = (window.BPC_SHOP_ORDER || []).map(function (no) {
       for (var j = 0; j < WORKS.length; j++) if (WORKS[j].no === no) return j;
       return -1;
     }).filter(function (j, k, a) { return j >= 0 && a.indexOf(j) === k; });
     var all = ranked.concat(WORKS.map(function (w, i) { return i; }).reverse().filter(function (i) { return ranked.indexOf(i) < 0; }));
-    var order = all.filter(function (i) { return !isSold(WORKS[i]); })
-      .concat(all.filter(function (i) { return isSold(WORKS[i]); }));
+    var order = all.filter(function (i) { return !isSold(WORKS[i]); }).concat(all.filter(function (i) { return isSold(WORKS[i]); }));
 
-    index.insertAdjacentHTML('beforeend', order.map(function (i) {
-      var w = WORKS[i], sold = isSold(w);
-      return '<a class="index-row' + (sold ? ' is-sold' : '') + '" href="#' + slug(w.no) + '-print" data-jump="' + i + '">' +
-        '<span class="no">' + esc(w.no) + '</span>' +
-        // Design polish 3 (Nov 28): colorways show as ink dots so every row stays one line.
-        '<span class="t"><span class="tt">' + esc(w.title) + '</span>' + (w.colorway ? '<span class="sr">, ' + esc(w.colorway) + '</span><span class="dots" aria-hidden="true" title="' + esc(w.colorway) + '">' + (w.inks || []).map(function (n) { return '<i style="background:' + hex(n) + '"></i>'; }).join('') + '</span>' : '') + '</span>' +
-        '<span class="p">' + (sold ? 'Sold out' : esc(w.price) + (isPre(w) ? ' · Preorder' : '')) + '</span></a>';
-    }).join(''));
-
-    prints.innerHTML = order.map(function (i) {
-      var w = WORKS[i], sold = isSold(w);
-      return '<button type="button" class="plate ' + (w.image ? 'has-photo' : 'fmt-' + format(w)) + (sold ? ' is-sold' : '') + '" style="--s:' + scaleOf(w) + '" id="' + slug(w.no) + '-print" data-work="' + i + '" aria-label="' + esc(w.no + ', ' + w.title + (w.colorway ? ', ' + w.colorway : '') + (sold ? ', sold out' : ', ' + w.price)) + '">' +
-        picture(w, i) +
-        '<span class="cap"><span>' + esc(w.no) + ' · ' + esc(w.title) + (!sold && hasPostcard(w) && w.type !== 'Postcard' ? ' · Also as a postcard' : '') + '</span>' +
-        // Design polish 5 (Nov 28, Jon: clean and simple): the shop caption carries size and price;
-        // the inks live on the print's own page.
-        '<span><span class="nw">' + esc(w.size) + '</span> · ' + (sold ? 'Sold out' : esc(w.price) + (isPre(w) ? ' · Preorder' : '')) + '</span></span>' +
-      '</button>';
-    }).join('');
-
-    // The first print is the first thing anyone sees: load it right away (Nov 28).
-    var first = prints.querySelector('.plate img');
-    if (first) { first.loading = 'eager'; first.setAttribute('fetchpriority', 'high'); }
-
-    // Sets (Nov 28): one product made of several works, sold on one Stripe link.
-    (window.BPC_SETS || []).forEach(function (set) {
-      var items = set.items.map(function (no) { return WORKS.filter(function (w) { return w.no === no; })[0]; }).filter(Boolean);
-      // Rows of three: two upright cards, then one sideways card, so both rows line up.
-      var wide = function (w) { var m = String(w.size).match(/([\d.]+)\s*[×x]\s*([\d.]+)/); return !!m && +m[1] > +m[2]; };
-      var tall = items.filter(function (w) { return !wide(w); }), flat = items.filter(wide), shown = [];
-      while (tall.length || flat.length) shown = shown.concat(tall.splice(0, flat.length ? 2 : 3), flat.splice(0, 1));
-      prints.insertAdjacentHTML('beforeend',
-        '<section class="set-plate" id="' + esc(set.id) + '" aria-label="' + esc(set.title) + '">' +
-          '<div class="set-cards">' + shown.map(function (w) {
-            return '<a class="set-card" href="' + pageUrl(w) + '" title="' + esc(w.title) + '"><img src="' + esc(sized(w.image, 480)) + '"' + dims(sized(w.image, 480)) + ' alt="' + esc(w.title) + '" loading="lazy" decoding="async"></a>';
-          }).join('') + '</div>' +
-          '<div class="set-text">' +
-            '<div><span class="mono mute">Set · ' + items.length + ' ' + esc(set.unit || 'postcards') + '</span><h2 class="display">' + esc(set.title) + '</h2>' +
-            '<p>' + esc(set.about) + '</p></div>' +
-            '<div class="set-buy">' + (set.buy
-              ? '<a class="btn" href="' + esc(set.buy) + '" rel="noopener">Buy the set · ' + esc(set.price) + '</a>'
-              : '<span class="btn" aria-disabled="true">Buy the set · ' + esc(set.price) + '</span>') +
-            '<span class="mono mute">' + (set.shipping === 'flat' ? '$8 flat shipping in the US.' : 'Free US shipping.') + (set.buy ? ' Checkout by Stripe.' : ' Checkout opens soon.') + '</span></div>' +
-          '</div>' +
-        '</section>');
-      index.insertAdjacentHTML('beforeend',
-        '<a class="index-row" href="#' + esc(set.id) + '" data-row="' + esc(set.id) + '"><span class="no">Set</span><span class="t">' + esc(set.title) + '</span><span class="p">' + esc(set.price) + '</span></a>');
+    // Fold works that share a title into one entry, at the place of the first.
+    var entries = [], seen = {};
+    order.forEach(function (i) {
+      var w = WORKS[i];
+      if (seen[w.title]) { seen[w.title].push(w); return; }
+      seen[w.title] = [w];
+      entries.push(seen[w.title]);
     });
 
-    // Index rows scroll the right column to their print instead of jumping the page.
-    index.addEventListener('click', function (e) {
-      var a = e.target.closest('[data-jump]');
-      if (!a) return;
-      e.preventDefault();
-      var el = document.getElementById(slug(WORKS[a.getAttribute('data-jump')].no) + '-print');
-      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (el) { el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); el.focus({ preventScroll: true }); }
-    });
-
-    // Mark the index row for the print in view.
-    if ('IntersectionObserver' in window) {
-      var rows = {};
-      index.querySelectorAll('[data-jump]').forEach(function (r) { rows[r.getAttribute('data-jump')] = r; });
-      index.querySelectorAll('[data-row]').forEach(function (r) { rows[r.getAttribute('data-row')] = r; });
-      var io = new IntersectionObserver(function (entries) {
-        entries.forEach(function (en) {
-          if (!en.isIntersecting) return;
-          Object.keys(rows).forEach(function (k) { rows[k].classList.remove('is-current'); rows[k].removeAttribute('aria-current'); });
-          var r = rows[en.target.getAttribute('data-work') || en.target.id];
-          if (r) { r.classList.add('is-current'); r.setAttribute('aria-current', 'true'); }
-        });
-      }, { rootMargin: '-45% 0px -45% 0px' });
-      prints.querySelectorAll('.plate, .set-plate').forEach(function (p) { io.observe(p); });
+    function row(ws) {
+      var w = ws[0];
+      if (ws.length === 1) {
+        return '<a class="row' + (isSold(w) ? ' is-sold' : '') + '" href="' + pageUrl(w) + '">' +
+          '<span class="row-t"><span class="row-title">' + esc(w.title) + '</span>' +
+          '<span class="row-sub mono">' + esc(w.price) + ' · ' + availability(w) + '</span></span>' +
+          '<span class="ths">' + thumb(w) + '</span></a>';
+      }
+      var left = ws.filter(function (x) { return !isSold(x); }).length;
+      return '<details class="fold">' +
+        '<summary class="row"><span class="row-t"><span class="row-title">' + esc(w.title) + '</span>' +
+          '<span class="row-sub mono">' + ws.length + ' colorways · ' + esc(w.price) + ' · ' + (left ? 'Available' : 'Sold out') + '</span></span>' +
+          '<span class="ths">' + ws.map(thumb).join('') + '</span></summary>' +
+        '<div class="fold-in">' + ws.map(function (x) {
+          return '<a class="sub' + (isSold(x) ? ' is-sold' : '') + '" href="' + pageUrl(x) + '">' +
+            '<span class="row-t"><span class="sub-title">' + dots(x) + esc(x.colorway) + '</span>' +
+            '<span class="row-sub mono">' + esc(x.price) + ' · ' + availability(x) + '</span></span>' +
+            '<span class="ths">' + thumb(x) + '</span></a>';
+        }).join('') + '</div></details>';
     }
+    function group(name, ents) {
+      if (!ents.length) return '';
+      return '<section class="grp" aria-label="' + esc(name) + '"><h2 class="grp-h mono">' + esc(name) + '</h2>' + ents.map(row).join('') + '</section>';
+    }
+    var sets = (window.BPC_SETS || []).map(function (set) {
+      var items = set.items.map(function (no) { return WORKS.filter(function (w) { return w.no === no; })[0]; }).filter(Boolean);
+      return '<details class="fold" id="' + esc(set.id) + '">' +
+        '<summary class="row"><span class="row-t"><span class="row-title">' + esc(set.title) + '</span>' +
+          '<span class="row-sub mono">' + items.length + ' ' + esc(set.unit || 'postcards') + ' · ' + esc(set.price) + ' · Available</span></span>' +
+          '<span class="ths">' + items.map(thumb).join('') + '</span></summary>' +
+        '<div class="fold-in set-in"><p>' + esc(set.about) + '</p>' +
+          (set.buy ? '<a class="btn" href="' + esc(set.buy) + '" rel="noopener">Buy the set · ' + esc(set.price) + '</a>'
+                   : '<span class="btn" aria-disabled="true">Buy the set · ' + esc(set.price) + '</span>') +
+          '<span class="mono mute">' + (set.shipping === 'flat' ? '$8 flat shipping in the US.' : 'Free US shipping.') + ' Checkout by Stripe.</span>' +
+        '</div></details>';
+    });
 
-    bindQuick(prints);
+    list.innerHTML =
+      group('Prints', entries.filter(function (ws) { return ws[0].type !== 'Postcard'; })) +
+      group('Postcards', entries.filter(function (ws) { return ws[0].type === 'Postcard'; })) +
+      (sets.length ? '<section class="grp" aria-label="Sets"><h2 class="grp-h mono">Sets</h2>' + sets.join('') + '</section>' : '');
+
+    // The lead print: the first in shop order that has its ink layers.
+    lead(root, order.map(function (i) { return WORKS[i]; }).filter(function (w) { return w.layers && w.layers.length === w.inks.length && !isSold(w); })[0]);
+
+    // A link to a set (#postcard-set) opens it.
+    var h = location.hash.slice(1), el = h && document.getElementById(h);
+    if (el && el.tagName === 'DETAILS') el.open = true;
   }
 
   /* ---------- Catalog ---------- */

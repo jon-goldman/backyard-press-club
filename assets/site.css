@@ -667,3 +667,89 @@ img.ld-in { transition: opacity .5s ease; }
 .qa h3 { margin: 12px 0 -10px; font-size: 15px; font-weight: 600; line-height: 1.4; }
 .qa h3:first-child { margin-top: 0; }
 .split .copy strong { font-weight: 600; }
+
+/* ---------- Dec 17 redesign: closer to jonagold.nyc ----------
+   Prints sit on the white page itself (no grey mat), a lighter wordmark and no rule under the header.
+   Shop home: the lead print pulling apart into its inks, then list layout 1 (Jon's pick):
+   titles in three groups, Tree colorways folded into one row, small thumbnails to the right,
+   all at the same scale. */
+:root { --mat: #fff; --mat-hover: #fff; }
+.site-header .bar { border-bottom: 0; }
+.brand span { font-weight: 500; letter-spacing: -.01em; }
+.site-footer .bar { border-top-color: var(--rule); }
+
+.home { padding-block: 8px 112px; }
+.home .lede { margin: 40px 0 56px; }
+
+/* Lead print */
+.lead { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 0 48px; align-items: end; }
+.lead-view {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  height: min(76svh, 720px); padding: 0; border: 0; background: none; cursor: pointer; perspective: 1600px;
+}
+.lead .stack3d {
+  --gap: 70px; height: 70%; width: auto; max-width: 70%; aspect-ratio: var(--ar);
+  transform: none; cursor: inherit; pointer-events: none;
+}
+.lead .stack3d.open { transform: none; }
+.lead .sheet3d.paper { background: #fff; }
+.lead-text { display: flex; flex-direction: column; gap: 20px; padding-bottom: 32px; }
+.lead-inks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: var(--t-small); opacity: 0; transition: opacity .6s .4s; }
+.lead.is-open .lead-inks { opacity: 1; }
+.lead-inks li { display: flex; align-items: center; gap: 10px; }
+.lead-inks i { width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(17,17,17,.14); }
+.lead-cap { margin: 0; font-size: var(--t-lead); line-height: 1.4; }
+.lead-cap a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.lead-cap .mute { display: block; font-size: var(--t-small); }
+.lead-btn { align-self: flex-start; min-height: 44px; padding: 0 2px; background: none; border: 0; border-bottom: 1px solid var(--ink); font-size: var(--t-small); cursor: pointer; }
+.lead-btn:hover { color: var(--mute); border-bottom-color: var(--mute); }
+
+/* The list */
+.list { --ppi: 7px; max-width: 880px; }
+.grp { margin-bottom: 56px; }
+.grp-h { margin: 0 0 6px; padding-bottom: 8px; border-bottom: 1px solid var(--rule); font-weight: 400; color: var(--mute); }
+.row, .sub {
+  display: flex; align-items: center; justify-content: space-between; gap: 20px;
+  padding: 12px 0; border-bottom: 1px solid rgba(17,17,17,.08); color: var(--ink);
+}
+.row-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.row-title { font-weight: 600; font-size: clamp(21px, 2.6vw, 30px); line-height: 1.12; letter-spacing: -.015em; transition: color .2s; }
+.row-sub { color: var(--mute); }
+.ths { display: flex; align-items: flex-end; gap: 6px; flex: none; }
+.th {
+  display: block; width: calc(var(--w) * var(--ppi)); height: calc(var(--h) * var(--ppi)); background: #f4f4f4; overflow: hidden;
+  box-shadow: 0 1px 0 rgba(17,17,17,.08), 0 6px 12px -10px rgba(17,17,17,.5);
+  transition: transform .35s cubic-bezier(.2,.7,.2,1);
+}
+.th img { width: 100%; height: 100%; object-fit: cover; }
+.row:hover .row-title, .sub:hover .sub-title { color: var(--mute); }
+.row:hover .th, .sub:hover .th { transform: translateY(-2px); }
+.is-sold .th { opacity: .45; }
+.is-sold .row-title { color: var(--mute); }
+
+/* Folded rows: the Tree colorways and the sets */
+.fold summary { list-style: none; cursor: pointer; }
+.fold summary::-webkit-details-marker { display: none; }
+.fold summary .row-title::after { content: "+"; display: inline-block; margin-left: .35em; font-weight: 400; color: var(--mute); }
+.fold[open] summary .row-title::after { content: "–"; }
+.fold-in { padding: 4px 0 12px 20px; border-bottom: 1px solid rgba(17,17,17,.08); }
+.sub { border-bottom: 0; padding: 8px 0; }
+.sub-title { display: inline-flex; align-items: center; gap: 10px; font-size: var(--t-lead); transition: color .2s; }
+.set-in { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding-top: 12px; }
+.set-in p { margin: 0; max-width: 440px; }
+
+@media (max-width: 860px) {
+  .lead { grid-template-columns: 1fr; }
+  .lead-view { height: min(62svh, 520px); }
+  .lead .stack3d { --gap: 32px; height: 58%; max-width: 52%; }
+  .lead-inks { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+  .lead-text { padding-bottom: 0; gap: 14px; }
+  .lead-text { flex-direction: column; }
+  .home .lede { margin: 40px 0 40px; }
+}
+@media (max-width: 720px) {
+  .list { --ppi: 4.6px; }
+  .row, .sub { gap: 14px; padding: 10px 0; }
+  .fold-in { padding-left: 12px; }
+  .sub-title { font-size: var(--t-body); }
+}
