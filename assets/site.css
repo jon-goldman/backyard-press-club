@@ -971,3 +971,11 @@ img.ld-in { transition: opacity .5s ease; }
   }
   .pp-scale { display: none; }
 }
+
+/* Computers (Jon, Dec 18): no titles on the squares; the index names them, and hovering a square
+   underlines its row. Works that share a title are one row. */
+@media (min-width: 861px) {
+  .split-main .plate .cap { display: none; }
+  .index-row.is-hover .t .tt { text-decoration: underline; text-underline-offset: 3px; }
+  .index-row .vers { color: var(--mute); font-size: var(--t-small); white-space: nowrap; flex: none; }
+}
