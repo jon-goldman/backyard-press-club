@@ -840,3 +840,16 @@ img.ld-in { transition: opacity .5s ease; }
   .tile-cap { left: 10px; right: 10px; bottom: 8px; font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .cat-grid .tile img { transition: none; } }
+
+/* Print pages on phones (Jon, Dec 18): the print fills the width with a small margin, so the print,
+   title and price share the first screen. "Shown to scale" is for computers only. */
+@media (max-width: 860px) {
+  .print-page { padding-top: 12px; }
+  .pp { gap: 20px; }
+  .pp-stage[data-on="print"] { aspect-ratio: auto; height: auto; }
+  .pp-stage[data-on="print"] .pp-view[data-v="print"] { position: static; inset: auto; padding: 8px 0 12px; }
+  .pp-view[data-v="print"] .pp-img img { width: auto; max-width: 100%; max-height: 50svh; }
+  .pp-scale { display: none; }
+  /* Price and buy button right under the title; the facts follow. */
+  .pp-text .facts { order: 1; }
+}
