@@ -476,12 +476,14 @@
             }).join('') +
           '</div></div>';
       } else {
+        /* Full-bleed squares, two across on phones, four on computers (Jon, Dec 18). */
         out.innerHTML = '<div class="cat-grid">' + WORKS.map(function (w, i) {
-          return '<a class="work' + (isSold(w) ? ' is-sold' : '') + '" href="' + pageUrl(w) + '">' +
-            '<span class="mat' + (w.image ? ' has-photo' : '') + '">' + picture(w, i) + '</span>' +
-            '<span class="meta"><span class="mono mute">' + esc(w.no) + ' · ' + esc(w.type) + '</span>' +
-            '<span class="display">' + esc(w.title) + (w.colorway ? ' <span class="mute" style="font-weight:400">' + esc(w.colorway) + '</span>' : '') + '</span>' + statusLabel(w) + '</span>' +
-          '</a>';
+          var name = w.title + (w.colorway ? ', ' + w.colorway : '');
+          var pic = w.image
+            ? '<img src="' + esc(sized(w.image, 480)) + '" srcset="' + esc(sized(w.image, 480)) + ' 480w, ' + esc(sized(w.image, 1200)) + ' 1200w" sizes="(max-width: 860px) 50vw, 25vw" alt="" loading="lazy" decoding="async">'
+            : '<span class="mat">' + picture(w, i) + '</span>';
+          return '<a class="tile' + (isSold(w) ? ' is-sold' : '') + '" href="' + pageUrl(w) + '" aria-label="' + esc(name + (isSold(w) ? ', sold out' : '')) + '">' + pic +
+            '<span class="tile-cap" aria-hidden="true">' + esc(w.title) + (isSold(w) ? ' · Sold out' : '') + '</span></a>';
         }).join('') + '</div>';
       }
     }
