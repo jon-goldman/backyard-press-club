@@ -862,11 +862,14 @@ img.ld-in { transition: opacity .5s ease; }
 @media (min-width: 861px) {
   .landing {
     display: grid; grid-template-columns: calc(max(var(--gutter), (100vw - var(--wrap)) / 2 + var(--gutter)) + 340px + 48px) 1fr;
-    height: calc(100svh - 74px); min-height: 560px;
+    height: calc(100svh - 74px); min-height: 560px; box-sizing: border-box;
+    /* Jon, Dec 18 (option 1): the print stops at the same right margin as the menu, white below,
+       so both sides of the page sit inside the same margins. */
+    padding: 24px max(var(--gutter), calc((100vw - var(--wrap)) / 2 + var(--gutter))) 48px 0;
   }
   .landing-words {
     display: flex; flex-direction: column; justify-content: space-between; min-width: 0;
-    padding: 72px 48px 48px max(var(--gutter), calc((100vw - var(--wrap)) / 2 + var(--gutter)));
+    padding: 0 48px 0 max(var(--gutter), calc((100vw - var(--wrap)) / 2 + var(--gutter)));
   }
   .landing-big { margin: 0; font-family: var(--display); font-size: 44px; line-height: 1.08; font-weight: 600; letter-spacing: -.02em; }
   .landing-facts { font-size: 17px; line-height: 1.6; }
@@ -905,4 +908,66 @@ img.ld-in { transition: opacity .5s ease; }
 
   /* Tighter index rows, so more of the list sits beside the squares. */
   .index-row { padding: 6px 0; font-size: 14px; }
+}
+
+/* Computers (Jon, Dec 18): type one size up everywhere. Phones keep the sizes above. */
+@media (min-width: 861px) {
+  :root { --t-label: 13px; --t-small: 15px; --t-body: 17px; --t-lead: 19px; --t-large: 22px; }
+  body { font-size: 17px; }
+  .intro p { font-size: 19px; }
+  .tab { font-size: 17px; }
+  .work .line1 .price { font-size: 17px; }
+  .work .line2 { font-size: 15px; }
+  .status { font-size: 12px; }
+  .cat-row.head { font-size: 13px; }
+  .cat-grid .work .meta .display { font-size: 19px; }
+  .ql .close { font-size: 15px; }
+  .ql p { font-size: 17px; }
+  .ql dl { font-size: 15px; }
+  .ql dt { font-size: 13px; }
+  .btn { font-size: 17px; }
+  .link-under { font-size: 17px; }
+  .steps strong { font-size: 19px; }
+  .steps span:last-child { font-size: 17px; }
+  .chip { font-size: 14px; }
+  .overprint figcaption { font-size: 17px; }
+  .split .copy { font-size: 17px; }
+  .facts dt { font-size: 13px; }
+  .side-nav { font-size: 17px; }
+  .index-row { font-size: 17px; }
+  .index-row .no { font-size: 13px; }
+  .plate .cap { font-size: 13px; }
+  .pp-scale { font-size: 12px; }
+  .pp-est { font-size: 12px; }
+  .s3-labels button { font-size: 15px; }
+  .pp-legend { font-size: 15px; }
+  .pp-toggle { font-size: 15px; }
+  .byink figcaption { font-size: 14px; }
+  .pp-text .by { font-size: 19px; }
+  .pp-text .about { font-size: 17px; }
+  .pp-text .facts { font-size: 15px; }
+  .ql .buy .more { font-size: 15px; }
+  .signup label { font-size: 17px; }
+  .signup input { font-size: 17px; }
+  .signup .mono { font-size: 13px; }
+  .signup .su-note { font-size: 15px; }
+  .signup.side label { font-size: 15px; }
+  .fmt-opt { font-size: 17px; }
+  .set-link { font-size: 15px; }
+  .qa h3 { font-size: 17px; }
+  .tile-cap { font-size: 15px; }
+  .index-row { font-size: 15px; }
+  .plate .cap { font-size: 14px; }
+}
+
+/* Computers (Jon, Dec 18): the print fills its column, as on phones. No mat, no shadow, not to scale. */
+@media (min-width: 861px) {
+  .print-page { padding-top: 24px; }
+  .pp-stage[data-on="print"] { height: auto; min-height: 0; background: var(--paper); }
+  .pp-stage[data-on="print"] .pp-view[data-v="print"] { position: static; display: block; }
+  .pp-view[data-v="print"] .pp-img { display: block; height: auto; }
+  .pp-view[data-v="print"] .pp-img img {
+    display: block; width: auto; height: auto; max-width: 100%; max-height: calc(100svh - 180px); box-shadow: none;
+  }
+  .pp-scale { display: none; }
 }
