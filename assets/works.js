@@ -57,7 +57,7 @@ window.BPC_SIGNUP_FORM = 'https://github.us19.list-manage.com/subscribe/post?u=0
 
 /* Cart: the address of the checkout Worker (worker/cart.js, see README "Cart"), e.g.
    "https://bpc-cart.example.workers.dev". Leave "" and the site shows Buy now only, no cart. */
-window.BPC_CART_API = '';
+window.BPC_CART_API = 'https://bpc-cart.riso-studio-7k.workers.dev';
 
 /* Visitor stats: the site code of a free GoatCounter account (goatcounter.com, no cookies,
    no banner needed). For https://backyardpressclub.goatcounter.com the code is "backyardpressclub".
