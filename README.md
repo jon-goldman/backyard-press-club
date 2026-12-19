@@ -62,3 +62,23 @@ jon-goldman.github.io/backyard-press-club address forwards there automatically.
 - HTTPS: repo Settings → Pages → "Enforce HTTPS" is ticked.
 - `SITE` at the top of `tools/build.py` is the domain, so link previews, the sitemap and search
   results use it. All links on the site are relative, so nothing else needs to change.
+
+## Cart
+Every print has **Buy now** (straight to its own Stripe Payment Link, as before) and **Add to cart** under it.
+The cart lives in the visitor's browser. **Check out** sends the cart's Payment Links and quantities to a small
+Cloudflare Worker (`worker/cart.js`), which reads the real prices from Stripe and opens one Stripe Checkout
+for the whole order: one shipping charge ($8 if anything in it is a print, free for postcards only), US addresses.
+New prints need nothing extra: once a print has a Payment Link in `works.js`, it can go in the cart.
+Turning a Payment Link off in Stripe takes it out of the cart's checkout too. Framed prints stay Buy now only (pickup).
+
+Until `BPC_CART_API` in `assets/works.js` is set, the site shows Buy now only.
+
+Setting up the Worker (once, free plan):
+1. Stripe → Developers → API keys → Create restricted key, named "Cart". Permissions: Checkout Sessions Write;
+   Payment Links, Prices, Products, Shipping rates Read. Copy the `rk_live_...` key.
+2. In this folder: `cd worker`, `npx wrangler login` (makes or signs in to a free Cloudflare account),
+   `npx wrangler secret put STRIPE_KEY` (paste the key), `npx wrangler deploy`.
+3. Wrangler prints the address, like `https://bpc-cart.<name>.workers.dev`. Put it in `BPC_CART_API` and merge.
+
+`node worker/test.mjs` checks the Worker against a fake Stripe (no key needed).
+Cart orders show in Stripe as Checkout payments with metadata `source: cart` and the catalog numbers.

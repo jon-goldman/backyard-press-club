@@ -55,6 +55,10 @@ window.BPC_INKS = {
    confirmation email). Address from Audience → Signup forms → Embedded form; "" shows "coming soon". */
 window.BPC_SIGNUP_FORM = 'https://github.us19.list-manage.com/subscribe/post?u=09948760c456d0d89e0197565&id=e2750c99cb';
 
+/* Cart: the address of the checkout Worker (worker/cart.js, see README "Cart"), e.g.
+   "https://bpc-cart.example.workers.dev". Leave "" and the site shows Buy now only, no cart. */
+window.BPC_CART_API = '';
+
 /* Visitor stats: the site code of a free GoatCounter account (goatcounter.com, no cookies,
    no banner needed). For https://backyardpressclub.goatcounter.com the code is "backyardpressclub".
    Leave "" and nothing is counted. */
