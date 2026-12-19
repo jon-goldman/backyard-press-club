@@ -136,10 +136,14 @@
     if (!f.buy) return f.pre ? 'Not printed yet. Preorders open soon.' : 'Checkout opens soon.';
     return (f.pre ? 'Not printed yet. Ships after our next print run. ' : '') + (!f.ship ? 'Pickup in Brooklyn.' : f.freeShip ? 'Free US shipping.' : '$8 flat shipping in the US.') + ' Checkout by Stripe.';
   }
+  // Buy now + Add to cart (Jon, Dec 19): Buy now is the solid button and goes straight to Stripe
+  // (the item's own Payment Link, as before). Add to cart is the outlined one under it.
   function buyButton(f) {
-    return f.buy
-      ? '<a class="btn" data-buy href="' + esc(f.buy) + '" rel="noopener">' + (f.pre ? 'Preorder' : 'Buy') + ' · ' + esc(f.price) + '</a>'
-      : '<span class="btn" data-buy aria-disabled="true">' + (f.pre ? 'Preorder' : 'Buy') + ' · ' + esc(f.price) + '</span>';
+    if (!f.buy) return '<div class="buy-acts" data-buy><span class="btn" aria-disabled="true">' + (f.pre ? 'Preorder' : 'Buy now') + ' · ' + esc(f.price) + '</span></div>';
+    return '<div class="buy-acts" data-buy>' +
+      '<a class="btn" href="' + esc(f.buy) + '" rel="noopener">' + (f.pre ? 'Preorder now' : 'Buy now') + ' · ' + esc(f.price) + '</a>' +
+      (cartOn() && f.ship ? addButton(f.buy) : '') +
+    '</div>';
   }
   // What the buy box offers: the work's formats, then the set it belongs to (if any),
   // so a postcard's page can sell the card or the whole set from one picker.
@@ -170,6 +174,194 @@
     box.querySelector('[data-buy]').outerHTML = buyButton(f);
     box.querySelector('[data-buy-note]').textContent = buyNote(f);
   });
+
+  /* ---------- Cart (Jon, Dec 19) ----------
+     Add to cart keeps a list in this browser (localStorage). Check out sends the list of Payment Links
+     and quantities to a small Cloudflare Worker (worker/cart.js), which looks up the real prices in
+     Stripe and opens one Stripe Checkout for everything. Until BPC_CART_API in works.js is set,
+     Add to cart and the cart stay hidden and the site works as before (Buy now only).
+     Following NN/g and Baymard: a count in the header, a cart panel that stays open until closed
+     (it shows what was just added), "Add another" once something is in the cart, never a disabled button. */
+  var CART_KEY = 'bpc-cart';
+  function cartApi() { return window.BPC_CART_API || ''; }
+  function cartOn() { return !!cartApi(); }
+  function cents(price) { var m = String(price).match(/[\d.]+/); return m ? Math.round(parseFloat(m[0]) * 100) : 0; }
+  function money(c) { return '$' + (c % 100 ? (c / 100).toFixed(2) : String(c / 100)); }
+  // Everything that can go in the cart, by its Payment Link: shipped formats of every work, and the sets.
+  // Framed prints are pickup only, so they stay Buy now only.
+  var cartIndexCache = null;
+  function cartIndex() {
+    if (cartIndexCache) return cartIndexCache;
+    var idx = {};
+    WORKS.forEach(function (w) {
+      formatsOf(w).forEach(function (f) {
+        if (!f.buy || !f.ship || isSold(w)) return;
+        idx[f.buy] = { title: w.title, sub: [w.colorway, f.label].filter(Boolean).join(' · '),
+          price: cents(f.price), img: w.image ? sized(w.image, 480) : '', href: pageUrl(w), flat: !f.freeShip, pre: f.pre };
+      });
+    });
+    (window.BPC_SETS || []).forEach(function (set) {
+      if (!set.buy) return;
+      var first = WORKS.filter(function (w) { return w.no === set.items[0]; })[0];
+      idx[set.buy] = { title: set.title, sub: set.items.length + ' ' + (set.unit || 'postcards'), price: cents(set.price),
+        img: first && first.image ? sized(first.image, 480) : '', href: 'index.html#' + set.id, flat: set.shipping === 'flat' };
+    });
+    return (cartIndexCache = idx);
+  }
+  // The cart keeps only links and quantities; names and prices come from works.js each time,
+  // so a price change or a sold-out print can't linger in someone's cart.
+  function cartLoad() {
+    var c; try { c = JSON.parse(store(CART_KEY) || '[]'); } catch (e) { c = []; }
+    var idx = cartIndex();
+    var out = [], at = {};
+    (Array.isArray(c) ? c : []).forEach(function (it) {
+      if (!it || !idx[it.link] || !(it.qty > 0)) return;
+      if (at[it.link]) at[it.link].qty = Math.min(10, at[it.link].qty + Math.floor(it.qty));
+      else out.push(at[it.link] = { link: it.link, qty: Math.min(10, Math.floor(it.qty)) });
+    });
+    return out;
+  }
+  function cartSave(c) { store(CART_KEY, JSON.stringify(c)); cartRefresh(); }
+  function cartCount(c) { return (c || cartLoad()).reduce(function (n, it) { return n + it.qty; }, 0); }
+  function inCart(link) { var it = cartLoad().filter(function (x) { return x.link === link; })[0]; return it ? it.qty : 0; }
+  function cartAdd(link) {
+    var c = cartLoad(), it = c.filter(function (x) { return x.link === link; })[0];
+    if (it) it.qty = Math.min(10, it.qty + 1); else c.push({ link: link, qty: 1 });
+    cartSave(c);
+    var i = cartIndex()[link];
+    countEvent('add-to-cart', 'Add to cart: ' + (i ? i.title + (i.sub ? ', ' + i.sub : '') : link));
+  }
+  function addButton(link) {
+    var n = inCart(link);
+    return '<button type="button" class="btn btn-line" data-add="' + esc(link) + '">' + (n ? 'Add another' : 'Add to cart') + '</button>' +
+      (n ? '<span class="in-cart">' + n + ' in your cart · <button type="button" class="linkish" data-open-cart>View cart</button></span>' : '');
+  }
+  function setButtons(set) {
+    if (!set.buy) return '<span class="btn" aria-disabled="true">Buy the set · ' + esc(set.price) + '</span>';
+    return '<div class="buy-acts"><a class="btn" href="' + esc(set.buy) + '" rel="noopener">Buy the set now · ' + esc(set.price) + '</a>' +
+      (cartOn() ? addButton(set.buy) : '') + '</div>';
+  }
+  // Redraw every Add to cart button on the page and the count in the header.
+  function cartRefresh() {
+    document.querySelectorAll('[data-add]').forEach(function (b) {
+      var box = b.parentNode, note = box.querySelector('.in-cart');
+      if (note) note.remove();
+      b.insertAdjacentHTML('afterend', addButton(b.getAttribute('data-add')));
+      b.remove();
+    });
+    var n = cartCount();
+    document.querySelectorAll('[data-cart-btn]').forEach(function (b) {
+      b.hidden = !n;
+      b.innerHTML = 'Cart <span class="cart-n">' + n + '</span>';
+      b.setAttribute('aria-label', 'Cart, ' + n + (n === 1 ? ' item' : ' items'));
+    });
+    if (cartPanel && cartPanel.open) cartDraw();
+  }
+
+  var cartPanel = null, cartJustAdded = '';
+  function cartDraw() {
+    var c = cartLoad(), idx = cartIndex();
+    var sub = c.reduce(function (t, it) { return t + idx[it.link].price * it.qty; }, 0);
+    var flat = c.some(function (it) { return idx[it.link].flat; });
+    var ship = flat ? 800 : 0;
+    var added = cartJustAdded && idx[cartJustAdded];
+    cartPanel.innerHTML =
+      '<div class="cart-in">' +
+        '<div class="cart-top"><h2 class="display" id="cart-title" tabindex="-1" autofocus>Cart</h2>' +
+        '<button type="button" class="close" data-close>Close</button></div>' +
+        (added ? '<p class="cart-added" role="status">Added ' + esc(added.title) + '.</p>' : '') +
+        (!c.length ? '<p class="cart-empty">Your cart is empty.</p><a class="link-under" href="index.html">Shop</a>' :
+        '<ul class="cart-list">' + c.map(function (it) {
+          var i = idx[it.link];
+          return '<li class="cart-item">' +
+            '<a class="cart-pic" href="' + esc(i.href) + '">' + (i.img ? '<img src="' + esc(i.img) + '" alt="">' : '') + '</a>' +
+            '<div class="cart-txt"><a class="cart-name" href="' + esc(i.href) + '">' + esc(i.title) + '</a>' +
+              (i.sub ? '<span class="mute">' + esc(i.sub) + '</span>' : '') +
+              (i.pre ? '<span class="mute">Preorder, ships after our next print run</span>' : '') +
+              '<div class="qty" role="group" aria-label="Quantity of ' + esc(i.title) + '">' +
+                '<button type="button" data-qty="-1" data-link="' + esc(it.link) + '" aria-label="One fewer">−</button>' +
+                '<span aria-live="polite">' + it.qty + '</span>' +
+                '<button type="button" data-qty="1" data-link="' + esc(it.link) + '" aria-label="One more"' + (it.qty >= 10 ? ' disabled' : '') + '>+</button>' +
+              '</div>' +
+              '<button type="button" class="linkish cart-rm" data-rm="' + esc(it.link) + '">Remove</button>' +
+            '</div>' +
+            '<span class="cart-p">' + money(i.price * it.qty) + '</span>' +
+          '</li>';
+        }).join('') + '</ul>' +
+        '<dl class="cart-sum">' +
+          '<dt>Subtotal</dt><dd>' + money(sub) + '</dd>' +
+          '<dt>Shipping</dt><dd>' + (ship ? money(ship) + ' flat, US' : 'Free, US') + '</dd>' +
+          '<dt class="cart-total">Total</dt><dd class="cart-total">' + money(sub + ship) + '</dd>' +
+        '</dl>' +
+        '<button type="button" class="btn cart-go" data-checkout>Check out · ' + money(sub + ship) + '</button>' +
+        '<p class="cart-note mute" data-cart-msg>Checkout by Stripe. One shipping charge for the whole order.</p>' +
+        '<button type="button" class="linkish cart-keep" data-close>Keep shopping</button>') +
+      '</div>';
+  }
+  function cartOpen(added) {
+    if (!cartPanel) {
+      cartPanel = document.createElement('dialog');
+      cartPanel.className = 'cart';
+      cartPanel.setAttribute('aria-labelledby', 'cart-title');
+      document.body.appendChild(cartPanel);
+      cartPanel.addEventListener('click', function (e) {
+        if (e.target === cartPanel || e.target.closest('[data-close]')) { cartPanel.close(); return; }
+        var q = e.target.closest('[data-qty]'), rm = e.target.closest('[data-rm]');
+        if (q || rm) {
+          var link = (q || rm).getAttribute(q ? 'data-link' : 'data-rm'), c = cartLoad();
+          c = c.map(function (it) { if (it.link === link) it.qty = rm ? 0 : Math.min(10, it.qty + Number(q.getAttribute('data-qty'))); return it; })
+               .filter(function (it) { return it.qty > 0; });
+          cartJustAdded = '';
+          cartSave(c);
+        }
+        if (e.target.closest('[data-checkout]')) cartCheckout(e.target.closest('[data-checkout]'));
+      });
+    }
+    cartJustAdded = added || '';
+    cartDraw();
+    if (dialog && dialog.open) dialog.close();
+    if (!cartPanel.open) cartPanel.showModal();
+  }
+  function cartCheckout(btn) {
+    var c = cartLoad(), msg = cartPanel.querySelector('[data-cart-msg]');
+    if (!c.length) return;
+    btn.setAttribute('aria-busy', 'true'); btn.disabled = true; btn.textContent = 'Opening checkout…';
+    countEvent('cart-checkout', 'Cart checkout: ' + cartCount(c) + ' items');
+    fetch(cartApi().replace(/\/$/, '') + '/checkout', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items: c, back: location.href.split('#')[0] })
+    }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (res) {
+        if (res.ok && res.j.url) { location.href = res.j.url; return; }
+        throw new Error(res.j && res.j.error || 'failed');
+      })
+      .catch(function (err) {
+        btn.disabled = false; btn.removeAttribute('aria-busy');
+        btn.textContent = 'Check out';
+        msg.textContent = (err && err.message && err.message !== 'failed' && err.message.indexOf('fetch') === -1 ? err.message + ' ' : '') +
+          'Checkout didn\'t open. Try again, or use Buy now on each print.';
+        msg.classList.add('cart-err');
+      });
+  }
+  document.addEventListener('click', function (e) {
+    var add = e.target.closest && e.target.closest('[data-add]');
+    if (add) { cartAdd(add.getAttribute('data-add')); cartOpen(add.getAttribute('data-add')); return; }
+    if (e.target.closest && e.target.closest('[data-open-cart], [data-cart-btn]')) cartOpen();
+  });
+  // The header count: after the page names on computers, left of the menu icon on phones. Hidden while empty.
+  function cartHeader() {
+    if (!cartOn()) return;
+    var bar = document.querySelector('.site-header .bar'), brand = bar && bar.querySelector('.brand');
+    if (!brand) return;
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'cart-btn'; b.setAttribute('data-cart-btn', ''); b.hidden = true;
+    brand.insertAdjacentElement('afterend', b);
+    var q = new URLSearchParams(location.search);
+    if (q.get('paid') === 'cart') store(CART_KEY, '[]');           // back from a paid cart checkout
+    cartRefresh();
+    if (q.get('cart') === 'open' && cartCount()) cartOpen();       // back from Stripe without paying
+    window.addEventListener('storage', function (e) { if (e.key === CART_KEY) cartRefresh(); });  // other tabs
+  }
 
   function openQuick(idx) {
     var w = WORKS[idx];
@@ -231,9 +423,7 @@
           '<dl><dt>In it</dt><dd class="set-in-list">' + items.map(function (w) {
             return '<a href="' + pageUrl(w) + '">' + esc(w.title) + '</a>';
           }).join(', ') + '</dd><dt>Price</dt><dd>' + esc(set.price) + '</dd></dl>' +
-          '<div class="buy">' + (set.buy
-            ? '<a class="btn" href="' + esc(set.buy) + '" rel="noopener">Buy the set · ' + esc(set.price) + '</a>'
-            : '<span class="btn" aria-disabled="true">Buy the set · ' + esc(set.price) + '</span>') +
+          '<div class="buy">' + setButtons(set) +
           '<span class="mono mute">' + (set.shipping === 'flat' ? '$8 flat shipping in the US.' : 'Free US shipping.') + (set.buy ? ' Checkout by Stripe.' : ' Checkout opens soon.') + '</span></div>' +
         '</div>' +
       '</div>';
@@ -359,8 +549,7 @@
         '<summary class="row">' + titled(set.title, items, 'row-title') +
           '<span class="row-sub mono">' + items.length + ' ' + esc(set.unit || 'postcards') + '</span></summary>' +
         '<div class="fold-in set-in"><p>' + esc(set.about) + '</p>' +
-          (set.buy ? '<a class="btn" href="' + esc(set.buy) + '" rel="noopener">Buy the set · ' + esc(set.price) + '</a>'
-                   : '<span class="btn" aria-disabled="true">Buy the set · ' + esc(set.price) + '</span>') +
+          setButtons(set) +
           '<span class="mono mute">' + (set.shipping === 'flat' ? '$8 flat shipping in the US.' : 'Free US shipping.') + ' Checkout by Stripe.</span>' +
         '</div></details>';
     });
@@ -936,6 +1125,7 @@
   }
 
   document.addEventListener('DOMContentLoaded', function () {
+    cartHeader();
     phoneMenu();
     hideOnScroll();
     var page = document.body.getAttribute('data-page');

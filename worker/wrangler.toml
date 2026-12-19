@@ -1,0 +1,4 @@
+# Backyard Press Club cart checkout. Deploy: see README "Cart".
+name = "bpc-cart"
+main = "cart.js"
+compatibility_date = "2026-12-01"
