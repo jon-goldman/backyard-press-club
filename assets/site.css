@@ -384,59 +384,53 @@ main.print-page { padding-bottom: 72px; }
 .pp-scale { position: absolute; left: 20px; bottom: 16px; font-size: 11px; transition: opacity .3s; }
 .pp-stage:not([data-on="print"]) .pp-scale { opacity: 0; }
 
-/* Layers: paper and inks pulled apart in 3D (after the Drums view in Riso Studio).
-   Every sheet turns the same way and moves out along its own normal, so the gaps stay even. */
-.stack3d {
-  --rx: 56deg; --rz: -34deg; --gap: 84px;
-  position: relative; display: block; height: 62%; aspect-ratio: 2 / 3; max-width: 42%;
-  padding: 0; border: 0; background: none; cursor: pointer; perspective: 1600px;
-  transition: transform .9s cubic-bezier(.2,.8,.2,1);
-}
-.sheet3d {
-  position: absolute; inset: 0; width: 100%; height: 100%; display: block;
-  transform-origin: 50% 50%;
-  transition: transform .9s cubic-bezier(.2,.8,.2,1), box-shadow .6s, opacity .4s, background-color .6s;
-  box-shadow: 0 1px 0 rgba(17,17,17,.08), 0 18px 30px -20px rgba(17,17,17,.45);
-}
-.sheet3d.ink { mix-blend-mode: multiply; box-shadow: none; }
-.stack3d.open { transform: translateX(-38%); }
-.stack3d.is-wide { height: auto; width: 56%; max-width: none; }
-.stack3d[style*="--n:5"] { --gap: 66px; }
-.pp-est { font-size: 11px; }
-.stack3d.open .sheet3d {
-  transform: rotateX(var(--rx)) rotateZ(var(--rz)) translateZ(calc((var(--i) - (var(--n) - 1) / 2) * var(--gap)));
-  transition-delay: calc(var(--i) * 70ms);
-  box-shadow: 0 0 0 .5px rgba(17,17,17,.14), 0 24px 30px -22px rgba(17,17,17,.38);
-}
-/* Apart, each ink is a clear sheet: the colour floats, the film just catches the light. */
-.stack3d.open .sheet3d.ink { mix-blend-mode: normal; background-color: rgba(255,255,255,.28); }
-.stack3d.has-focus .sheet3d:not(.is-focus) { opacity: .22; }
-.stack3d.has-focus .sheet3d.is-focus { background-color: rgba(255,255,255,.7); transition-delay: 0s; }
-.s3-labels { list-style: none; margin: 0; padding: 0; }
-.s3-labels li {
-  position: absolute; transform: translateY(-50%); white-space: nowrap;
-  display: flex; align-items: center; gap: 10px; opacity: 0; transition: opacity .4s;
-}
-.s3-labels li::before { content: ""; width: 24px; height: 1px; background: var(--rule); }
-.s3-labels button { display: inline-flex; align-items: baseline; gap: 10px; min-height: 36px; padding: 0; background: none; border: 0; border-bottom: 1px solid transparent; font-size: 14px; cursor: pointer; }
-.s3-labels button[aria-pressed="true"] { border-bottom-color: var(--ink); }
-/* Desktop: the labels beside the stack are the legend, so the row under it keeps only the toggle. */
-@media (min-width: 961px) {
-  .pp-legend .lg.lg { display: none; }
-  .pp-legend.pp-legend { border-top: 0; padding-top: 0; }
-  .pp-under.pp-under { flex-direction: row; justify-content: space-between; align-items: center; }
-}
-.pp-stage:not(.is-open) .s3-labels { pointer-events: none; }
-.pp-stage.is-open .s3-labels li { opacity: 1; }
-.pp-stage.is-open .stack3d.has-focus ~ .s3-labels li:not(.is-focus) { opacity: .3; }
-.pp-under { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
-.pp-legend { display: flex; flex-wrap: wrap; gap: 0 20px; align-items: center; border-top: 1px solid var(--rule); padding-top: 4px; font-size: 14px; }
-.pp-legend[hidden] { display: none; }
-.pp-legend .lg { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; background: none; border: 0; border-bottom: 1px solid transparent; cursor: pointer; }
-.pp-legend .lg[aria-pressed="true"] { border-bottom-color: var(--ink); }
-.pp-legend i { width: 10px; height: 10px; border-radius: 50%; display: block; box-shadow: inset 0 0 0 1px rgba(17,17,17,.12); }
-.pp-toggle { margin-left: auto; min-height: 44px; padding: 0 2px; background: none; border: 0; border-bottom: 1px solid var(--ink); font-size: 14px; cursor: pointer; }
-@media (prefers-reduced-motion: reduce) { .sheet3d, .stack3d { transition: none; } }
+/* Layers: the inks on clear sheets above the paper, brought down one pass at a time.
+   inkStack() in site.js places everything; these are only the looks. */
+.pp-view[data-v="layers"] { inset: 0; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 16px; }
+.il-stage { position: relative; flex: 1 1 0; min-height: 0; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.pp-stage[data-on="layers"] { overflow: visible; }
+.il-stage.is-turning { cursor: grabbing; }
+.pp-view[data-pass].is-print .il-stage { cursor: auto; }
+.il-stack { position: absolute; inset: 0; isolation: isolate; }
+.il-sheet { position: absolute; left: 0; top: 0; display: block; }
+.il-sheet img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.il-paper { box-shadow: 0 0 0 1px rgba(17,17,17,.08); }
+/* Clear film: no fill at all, only a hairline edge while the sheet is up. The ink multiplies like ink. */
+.il-ink { mix-blend-mode: multiply; box-shadow: 0 0 0 1px rgba(17,17,17,calc(.2 * var(--up, 0))); transition: opacity .25s; }
+.il-stack.has-focus .il-ink:not(.is-focus) { opacity: .08; }
+.il-print { position: absolute; left: 50%; top: 50%; max-width: none; transform: translate(-50%, -50%); opacity: 0; pointer-events: none; }
+.is-print .il-print { opacity: 1; transition: opacity .5s; }
+.is-print .il-stack { opacity: 0; transition: opacity .2s .45s; }
+.il-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; display: none; }
+.il-lines polyline { fill: none; stroke: var(--ink); stroke-width: 1; opacity: .45; }
+.il-lines circle { fill: var(--ink); }
+
+.il-names { list-style: none; margin: 0; padding: 0; }
+.il-name button { background: none; border: 0; padding: 0; text-align: left; cursor: pointer; white-space: nowrap; }
+.il-name .n { color: var(--mute); }
+/* Names beside the stack, each on a line to its own sheet. */
+.is-beside .il-lines { display: block; }
+.is-beside .il-names { position: absolute; left: 0; top: 0; }
+.is-beside .il-name { position: absolute; left: 0; top: 0; transition: opacity .25s; }
+.is-beside .il-name button { display: flex; align-items: baseline; gap: 10px; min-height: 32px; line-height: 32px; font-size: 15px; }
+.is-beside .il-name .n { min-width: 46px; font-size: 13px; }
+.is-beside .il-name button:hover .t { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.il-stack.has-focus ~ .il-lines { opacity: .3 !important; }
+.is-beside.is-print .il-names, .is-beside[data-pass].is-print .il-lines { visibility: hidden; }
+/* Names in one row under the stack (phones). The bar over each takes the ink's colour when it is down. */
+.pp-view:not(.is-beside) .il-names { display: flex; justify-content: space-between; gap: 6px; }
+.pp-view:not(.is-beside) .il-name { flex: 1 1 auto; }
+.pp-view:not(.is-beside) .il-name-paper { display: none; }
+.pp-view:not(.is-beside) .il-name button { display: flex; flex-direction: column; justify-content: center; width: 100%; min-height: 48px; border-top: 3px solid var(--rule); font-size: 13px; line-height: 1.35; transition: border-color .3s; }
+.pp-view:not(.is-beside) .il-name.is-down button { border-top-color: var(--c); }
+.pp-view:not(.is-beside) .il-name .n { font-size: 11px; }
+
+.il-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; min-height: 48px; margin-bottom: 8px; }
+.il-next { min-width: 176px; justify-content: center; }
+.il-back { background: none; border-width: 0 0 1px; padding: 0; min-height: 32px; cursor: pointer; }
+.il-back[hidden], .il-hint[hidden] { display: none; }
+.il-hint { position: absolute; right: 0; bottom: 0; font-size: 13px; pointer-events: none; }
+.il-est { flex-basis: 100%; font-size: 12px; }
 
 /* Ink by ink: each separation flat, then the print. */
 .byink { width: 100%; display: grid; grid-template-columns: var(--cols); justify-content: center; align-items: center; gap: 0 16px; }
@@ -483,10 +477,9 @@ main.print-page { padding-bottom: 72px; }
   .pp-stage { height: auto; min-height: 0; aspect-ratio: 4 / 5; }
   .pp-view { inset: 28px 24px 40px; }
   .pp-text { position: static; }
-  .stack3d { --gap: 40px; height: 74%; max-width: 60%; }
-  .stack3d.is-wide { width: 72%; }
-  .stack3d.open { transform: none; }
-  .s3-labels { display: none; }
+  .pp-stage[data-on="layers"] { aspect-ratio: auto; height: auto; }
+  .pp-stage[data-on="layers"] .pp-view[data-v="layers"] { position: relative; inset: auto; gap: 12px; }
+  .il-stage { flex: none; height: clamp(300px, min(118vw, 56svh), 640px); }
   .byink { gap: 0 8px; }
   .byink figcaption { font-size: 11px; line-height: 1.3; }
   .byink figcaption .mono { display: none; }
@@ -947,10 +940,6 @@ img.ld-in { transition: opacity .5s ease; }
   .index-row .no { font-size: 13px; }
   .plate .cap { font-size: 13px; }
   .pp-scale { font-size: 12px; }
-  .pp-est { font-size: 12px; }
-  .s3-labels button { font-size: 15px; }
-  .pp-legend { font-size: 15px; }
-  .pp-toggle { font-size: 15px; }
   .byink figcaption { font-size: 14px; }
   .pp-text .by { font-size: 19px; }
   .pp-text .about { font-size: 17px; }

@@ -808,34 +808,34 @@
     var real = m ? Math.min(1, Math.max(+m[1], +m[2]) / 17) : 1;
     var fill = (.22 + .78 * real).toFixed(3);
 
-    // Layers: the paper at the bottom, one see-through sheet per ink in printing order,
-    // pulled apart in 3D like the Drums view in Riso Studio (Jon, 11/27: "the earlier 3D layer view").
+    // Layers: the paper at the bottom, one clear sheet per ink above it in printing order.
+    // The inks come down one pass at a time and end on the finished print (see inkStack below).
     var PAPER_TONE = '#f1eee6';   // Speckletone, lightened so it reads as paper rather than cream
-    var layersView = '', byInk = '', legend = '';
+    var layersView = '', byInk = '';
     if (hasLayers) {
-      var sheets = [{ cls: 'paper', name: String(w.paper).split(',')[0], sub: 'Paper' }].concat(w.inks.map(function (n, k) {
-        return { cls: 'ink', name: n, sub: 'Pass ' + (k + 1), src: w.layers[k] };
-      }));
       layersView =
-        '<button type="button" class="stack3d" data-stack style="--n:' + sheets.length + '" aria-label="Pull the inks apart or stack them back">' +
-          sheets.map(function (s, k) {
-            return s.src
-              ? '<img class="sheet3d ink" style="--i:' + k + '" src="' + esc(s.src) + '" alt="" loading="lazy">'
-              : '<span class="sheet3d paper" style="--i:' + k + ';background:' + PAPER_TONE + '"></span>';
+        '<div class="il-stage" data-il-stage>' +
+          '<div class="il-stack" aria-hidden="true">' +
+            '<span class="il-sheet il-paper" style="background:' + PAPER_TONE + '"></span>' +
+            w.layers.map(function (src) { return '<span class="il-sheet il-ink"><img src="' + esc(src) + '" alt="" loading="lazy" draggable="false"></span>'; }).join('') +
+          '</div>' +
+          '<img class="il-print" src="' + esc(w.image) + '" alt="" loading="lazy" draggable="false">' +
+          '<svg class="il-lines" aria-hidden="true">' + w.inks.concat('').map(function () { return '<polyline/><circle r="2"/>'; }).join('') + '</svg>' +
+          '<span class="il-hint mute" data-il-hint>Drag to turn</span>' +
+        '</div>' +
+        '<ol class="il-names" aria-label="Inks, in printing order">' +
+          '<li class="il-name il-name-paper"><button type="button" data-pass="0"><span class="n">Paper</span><span class="t">' + esc(String(w.paper).split(',')[0]) + '</span></button></li>' +
+          w.inks.map(function (n, k) {
+            return '<li class="il-name" style="--c:' + hex(n) + '"><button type="button" data-pass="' + (k + 1) + '" aria-pressed="false"><span class="n">Pass ' + (k + 1) + '</span><span class="t">' + esc(n) + '</span></button></li>';
           }).join('') +
-        '</button>' +
-        '<ol class="s3-labels">' + sheets.map(function (s, k) {
-          return '<li data-label="' + k + '"><button type="button" data-focus="' + k + '"><span class="mono mute">' + esc(s.sub) + '</span> ' + esc(s.name) + '</button></li>';
-        }).reverse().join('') + '</ol>';
-      legend = '<div class="pp-legend" data-legend hidden>' +
-        sheets.map(function (s, k) {
-          return '<button type="button" class="lg" data-focus="' + k + '"><i style="background:' + (s.src ? hex(s.name) : PAPER_TONE) + '"></i>' + esc(s.src ? s.name : 'Paper') +
-            (s.src ? ' <span class="mute">' + esc(s.sub.toLowerCase()) + '</span>' : '') + '</button>';
-        }).join('') +
-        '<button type="button" class="pp-toggle" data-toggle>Stack</button>' +
-      '</div>';
+        '</ol>' +
+        '<div class="il-controls">' +
+          '<button type="button" class="btn btn-line il-next" data-il-next></button>' +
+          '<button type="button" class="link-under il-back" data-il-back>Back</button>' +
+          (w.layersFrom === 'scan' ? '<span class="il-est mute">Split from the scan. No separation file survives.</span>' : '') +
+          '<span class="sr" aria-live="polite" data-il-say></span>' +
+        '</div>';
       // Ink by ink: each separation flat on its own sheet, then the finished print.
-      if (w.layersFrom === 'scan') legend = legend.replace('<button type="button" class="pp-toggle"', '<span class="pp-est mono mute">Split from the scan. No separation file survives.</span><button type="button" class="pp-toggle"');
       byInk = '<div class="byink" style="--cols:' + Array(w.inks.length + 1).join('minmax(0, 1fr) auto ') + 'minmax(0, 1fr)">' + w.inks.map(function (n, k) {
         return (k ? '<span class="op" aria-hidden="true">+</span>' : '') +
           '<figure><span class="bi-sheet" style="background:' + PAPER_TONE + '"><img src="' + esc(w.layers[k]) + '" alt="' + esc(n + ' layer') + '" loading="lazy"></span>' +
@@ -868,7 +868,6 @@
             '<div class="tabs" role="group" aria-label="View">' + views.map(function (v, k) {
               return '<button type="button" class="tab" data-view="' + v.key + '" aria-pressed="' + (k === 0) + '">' + v.label + '</button>';
             }).join('') + '</div>' +
-            legend +
           '</div>' : '') +
         '</div>' +
         '<div class="pp-text">' +
@@ -897,54 +896,12 @@
 
     // ----- Views -----
     var stage = root.querySelector('[data-stage]');
-    var legendBox = root.querySelector('[data-legend]');
-    var stack = root.querySelector('[data-stack]');
-    var toggle = root.querySelector('[data-toggle]');
-    var labels = root.querySelectorAll('[data-label]');
-    var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var open = false;
-
-    // Each label sits level with the middle of its sheet, to the right of the stack.
-    function placeLabels() {
-      if (!stack) return;
-      var box = stack.parentNode.getBoundingClientRect();
-      var right = 0;
-      var rects = Array.prototype.map.call(stack.querySelectorAll('.sheet3d'), function (el) {
-        var r = el.getBoundingClientRect(); right = Math.max(right, r.right); return r;
-      });
-      labels.forEach(function (l) {
-        var r = rects[Number(l.getAttribute('data-label'))];
-        l.style.left = (right - box.left + 20) + 'px';
-        l.style.top = (r.top + r.height / 2 - box.top) + 'px';
-      });
-    }
-    // The stack takes the shape of the plates, so a landscape print lies landscape.
-    if (stack) {
-      var first = stack.querySelector('img.sheet3d');
-      var shape = function () { if (first.naturalWidth) { stack.style.aspectRatio = first.naturalWidth + ' / ' + first.naturalHeight; stack.classList.toggle('is-wide', first.naturalWidth > first.naturalHeight); } };
-      first.complete ? shape() : first.addEventListener('load', shape, { once: true });
-    }
-    function setOpen(o) {
-      open = o;
-      if (!stack) return;
-      stack.classList.toggle('open', o);
-      stage.classList.toggle('is-open', o);
-      toggle.textContent = o ? 'Stack' : 'Separate';
-      setTimeout(placeLabels, still ? 0 : 950);
-    }
-    function focusSheet(k) {
-      if (!stack) return;
-      stack.querySelectorAll('.sheet3d').forEach(function (el) { el.classList.toggle('is-focus', el.style.getPropertyValue('--i') === String(k)); });
-      stack.classList.toggle('has-focus', k != null);
-      labels.forEach(function (l) { l.classList.toggle('is-focus', l.getAttribute('data-label') === String(k)); });
-      root.querySelectorAll('[data-focus]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-focus') === String(k))); });
-    }
+    var inks = layersView ? inkStack(root.querySelector('.pp-view[data-v="layers"]'), w) : null;
     function show(v) {
       root.querySelectorAll('[data-view]').forEach(function (x) { x.setAttribute('aria-pressed', String(x.getAttribute('data-view') === v)); });
       root.querySelectorAll('.pp-view').forEach(function (x) { x.hidden = x.getAttribute('data-v') !== v; });
       stage.setAttribute('data-on', v);
-      if (legendBox) legendBox.hidden = v !== 'layers';
-      if (v === 'layers') { setOpen(false); focusSheet(null); setTimeout(function () { setOpen(true); }, still ? 0 : 200); }
+      if (inks) inks[v === 'layers' ? 'start' : 'stop']();
     }
     root.querySelectorAll('[data-view]').forEach(function (b) {
       b.addEventListener('click', function () { show(b.getAttribute('data-view')); });
@@ -957,35 +914,6 @@
         root.querySelectorAll('[data-shot]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
       });
     });
-    if (stack) {
-      stack.addEventListener('click', function () { setOpen(!open); });
-      toggle.addEventListener('click', function () { setOpen(!open); });
-      root.querySelectorAll('[data-focus]').forEach(function (b) {
-        var k = Number(b.getAttribute('data-focus'));
-        b.addEventListener('mouseenter', function () { if (open) focusSheet(k); });
-        b.addEventListener('mouseleave', function () { if (b.getAttribute('aria-pressed') !== 'true' || !b.matches(':focus')) focusSheet(null); });
-        b.addEventListener('click', function () {
-          if (!open) setOpen(true);
-          focusSheet(b.getAttribute('aria-pressed') === 'true' && stack.classList.contains('has-focus') ? null : k);
-        });
-      });
-      // A gentle turn of the stack as the pointer moves across the mat.
-      if (!still && window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches) {
-        var view = stack.parentNode;
-        view.addEventListener('pointermove', function (e) {
-          if (!open) return;
-          var r = view.getBoundingClientRect();
-          var dx = (e.clientX - r.left) / r.width - .5, dy = (e.clientY - r.top) / r.height - .5;
-          stack.style.setProperty('--rz', (-34 + dx * 10).toFixed(2) + 'deg');
-          stack.style.setProperty('--rx', (56 - dy * 8).toFixed(2) + 'deg');
-        });
-        view.addEventListener('pointerleave', function () {
-          stack.style.removeProperty('--rz'); stack.style.removeProperty('--rx');
-        });
-      }
-      window.addEventListener('resize', placeLabels);
-    }
-
     // Left and right arrow keys step to the previous or next print (not while typing or choosing a format).
     document.addEventListener('keydown', function (e) {
       if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
@@ -993,6 +921,244 @@
       var to = e.key === 'ArrowLeft' ? prev : e.key === 'ArrowRight' ? next : null;
       if (to) location.href = pageUrl(to);
     });
+  }
+
+  /* ---------- Ink layers (print pages only) ---------- */
+  // The paper with its inks held above it on clear sheets. Each press of the button brings the next ink
+  // down, pass 1 first; after the last one the print turns to face you and becomes the scan.
+  // Every sheet is a flat picture with a 2D matrix (turn, tilt, lift) rather than a CSS 3D transform:
+  // the inks then multiply the same way in every browser, and the label lines can be worked out exactly.
+  function inkStack(view, w) {
+    var stage = view.querySelector('[data-il-stage]'), stackEl = view.querySelector('.il-stack');
+    var sheets = [].slice.call(view.querySelectorAll('.il-sheet')), scan = view.querySelector('.il-print');
+    var names = [].slice.call(view.querySelectorAll('.il-name'));
+    var svg = view.querySelector('.il-lines'), lines = svg.querySelectorAll('polyline'), dots = svg.querySelectorAll('circle');
+    var nextBtn = view.querySelector('[data-il-next]'), backBtn = view.querySelector('[data-il-back]');
+    var hint = view.querySelector('[data-il-hint]'), say = view.querySelector('[data-il-say]');
+    var still = !!window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var n = w.inks.length, px = (window.BPC_IMAGE_SIZES || {})[w.image] || [2, 3];
+    var ar = px[0] / px[1], SW = Math.max(1, ar), SH = Math.max(1, 1 / ar);   // sheet sides; the short one is 1
+
+    // The view from above. A landscape print turns a little less, so it reads nearly upright.
+    var TURN = (ar > 1 ? -35 : -45) * Math.PI / 180;
+    var NAME_GAP = 34;           // least distance between two names beside the stack
+    var on = false, pass = 0, raf = 0, timer = 0, run = 0;
+    var turn = 0, tip = 0;       // what dragging adds to the view
+    var box = null, now = null;  // box: measured sizes; now: the view as drawn
+
+    // Layers and scan are the same picture, but a few layer files are cropped wider than the sheet: fill
+    // the sheet and trim the rest. Tram's scan is the whole frame made taller, so those layers stretch to it.
+    sheets.slice(1).forEach(function (el) {
+      var im = el.firstChild, fit = function () {
+        if (im.naturalWidth) im.style.objectFit = Math.abs(Math.log(im.naturalWidth / im.naturalHeight / ar)) > .3 ? 'fill' : 'cover';
+      };
+      im.complete ? fit() : im.addEventListener('load', fit, { once: true });
+    });
+
+    function measure() {
+      var W = stage.clientWidth, H = stage.clientHeight;
+      if (!W || !H) return false;
+      var beside = W >= 560;     // room for the names next to the stack
+      view.classList.toggle('is-beside', beside);
+      var nameW = beside ? Math.ceil(Math.max.apply(null, names.map(function (l) { return l.offsetWidth; }))) : 0;
+      var lead = beside ? 40 : 0;
+      var c = Math.abs(Math.cos(TURN)), sn = Math.abs(Math.sin(TURN));
+      var across = SW * c + SH * sn, deep = SW * sn + SH * c, chord = Math.min(SW / sn, SH / c);
+      box = { W: W, H: H, beside: beside, nameW: nameW, lead: lead, deep: deep, chord: chord, across: across };
+      box.u = Math.min((W - nameW - lead - 4) / across, H * .62);
+      // With every ink up, never let the tilt get so flat that the pictures stop reading.
+      var least = .3 * (deep + .6 * chord * (n - .6));
+      box.u = Math.min(box.u, (H - 16) / least);
+      var used = box.u * across + lead + nameW;
+      box.x = (W - used) / 2 + box.u * across / 2;
+      box.nameX = (W + used) / 2 - nameW;
+      sheets.forEach(function (el) { el.style.width = box.u * SW + 'px'; el.style.height = box.u * SH + 'px'; });
+      var k = Math.min(W / SW, H / SH);
+      box.face = k;
+      scan.style.width = k * SW + 'px'; scan.style.height = k * SH + 'px';
+      return true;
+    }
+
+    // Where everything belongs with p inks down. The sheets still up spread over the height that is left,
+    // so each pass opens the view a little more.
+    function target(p, facing) {
+      if (facing) return { u: box.face, tilt: 1, face: 1, x: box.W / 2, y: box.H / 2, z: sheets.map(function () { return 0; }), up: sheets.map(function () { return 0; }), names: 0 };
+      var u = box.u, room = box.H - 16, left = n - p;
+      var steps = left - (p ? 0 : .6);           // bare paper needs less room above it than a printed sheet
+      if (left === 0) steps = 0;
+      var tilt = Math.min(.56, room / (u * (box.deep + .92 * box.chord * steps))), gap = .92 * box.chord * u * tilt;
+      // Height to spare: open the gaps until each sheet is just clear of the one above.
+      if (steps) gap = Math.max(gap, Math.min(1.04 * box.chord * u * tilt, (room - u * box.deep * tilt) / steps));
+      if (tilt < .36) {                          // too flat to read: keep the tilt, close the gaps instead
+        tilt = Math.max(.3, Math.min(.36, room / (u * (box.deep + .6 * box.chord * steps))));
+        gap = steps ? Math.min(gap / tilt * .36, (room - u * box.deep * tilt) / steps) : 0;
+      }
+      return {
+        u: u, tilt: tilt, face: 0, x: box.x, y: box.H / 2 + gap * steps / 2,
+        z: sheets.map(function (_, k) { return k > p ? gap * (k - p - (p ? 0 : .6)) : 0; }),
+        up: sheets.map(function (_, k) { return k > p ? 1 : 0; }),
+        names: 1
+      };
+    }
+
+    function draw() {
+      if (!now) return;
+      var free = 1 - now.face, a = (TURN + turn) * free, c = Math.cos(a), sn = Math.sin(a);
+      // Tipping the stack up shows more of each sheet and less of the space between them.
+      var tilt = now.tilt, lift = 1, k = now.u / box.u;
+      if (tip && free) {
+        tilt = Math.max(.2, Math.min(.85, now.tilt + tip * free));
+        lift = Math.sqrt((1 - tilt * tilt) / (1 - Math.min(.98, now.tilt * now.tilt)));
+      }
+      var w0 = box.u * SW, h0 = box.u * SH;
+      sheets.forEach(function (el, i) {
+        el.style.transform = 'matrix(' + [c * k, sn * tilt * k, -sn * k, c * tilt * k, now.x - w0 / 2, now.y - now.z[i] * lift - h0 / 2].map(function (v) { return v.toFixed(4); }).join(',') + ')';
+        el.style.setProperty('--up', now.up[i].toFixed(3));
+      });
+      if (!box.beside) return;
+      // Each line leaves its own sheet at the corner nearest the names.
+      var cx = 0, cy = 0, far = -Infinity;
+      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (q) {
+        var x = q[0] * SW / 2 * now.u, y = q[1] * SH / 2 * now.u, X = x * c - y * sn;
+        if (X > far + .01) { far = X; cx = X; cy = (x * sn + y * c) * tilt; }
+      });
+      // Names sit level with their sheets; where sheets lie together the names keep their distance.
+      var want = now.z.map(function (z) { return now.y - z * lift + cy; }), at = want.slice(), i;
+      for (i = 1; i <= n; i++) at[i] = Math.min(at[i], at[i - 1] - NAME_GAP);
+      var over = Math.max(0, NAME_GAP / 2 - at[n]);
+      for (i = n; over > 0 && i >= 0; i--) { at[i] = Math.max(at[i], NAME_GAP / 2 + (n - i) * NAME_GAP); }
+      names.forEach(function (l, j) {
+        l.style.transform = 'translate(' + box.nameX.toFixed(1) + 'px,' + at[j].toFixed(1) + 'px) translateY(-50%)';
+        var x0 = now.x + cx, x1 = box.nameX - 10;
+        lines[j].setAttribute('points', [x0, want[j], Math.max(x0, x1 - 14), at[j], x1, at[j]].map(function (v) { return v.toFixed(1); }).join(' '));
+        dots[j].setAttribute('cx', x0.toFixed(1)); dots[j].setAttribute('cy', want[j].toFixed(1));
+      });
+      var o = now.names.toFixed(3);
+      svg.style.opacity = o;
+      names[0].parentNode.style.opacity = o;
+    }
+
+    function mix(a, b, t) { return a + (b - a) * t; }
+    function go(to, ms, then) {
+      cancelAnimationFrame(raf);
+      var from = now, t0 = 0;
+      if (still || !from || !ms) { now = to; draw(); if (then) then(); return; }
+      var step = function (t) {
+        if (!t0) t0 = t;
+        var q = Math.min(1, (t - t0) / ms), e = q < .5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2;
+        var v = {};
+        for (var key in to) v[key] = Array.isArray(to[key]) ? to[key].map(function (b, i) { return mix(from[key][i], b, e); }) : mix(from[key], to[key], e);
+        now = v; draw();
+        if (q < 1) raf = requestAnimationFrame(step); else if (then) then();
+      };
+      raf = requestAnimationFrame(step);
+    }
+
+    function label() {
+      nextBtn.textContent = pass < n ? 'Print ' + w.inks[pass] : 'Lift the inks';
+      backBtn.hidden = pass === 0;
+      hint.hidden = pass === n || hint.getAttribute('data-done') === '1';
+      names.forEach(function (l, i) {
+        l.classList.toggle('is-down', i <= pass);
+        if (i) l.firstChild.setAttribute('aria-pressed', String(i <= pass));
+      });
+      view.setAttribute('data-pass', pass);
+    }
+    function setPass(p, quiet) {
+      var was = pass, my = ++run;
+      clearTimeout(timer);
+      pass = Math.max(0, Math.min(n, p));
+      view.classList.remove('is-print');
+      focus(-1);
+      label();
+      if (!quiet) say.textContent = pass === n ? 'All ' + n + ' inks down. The finished print.' : pass ? w.inks[pass - 1] + ' down, ' + pass + ' of ' + n + '.' : 'All inks up.';
+      if (pass === n) {
+        // The last ink lands, then the print turns to face you and the scan takes over.
+        go(target(n), was === n ? 0 : 750, function () {
+          if (my !== run) return;
+          timer = setTimeout(function () {
+            go(target(n, true), 900, function () { if (my === run) { turn = tip = 0; view.classList.add('is-print'); } });
+          }, still ? 0 : 180);
+        });
+      } else go(target(pass), was === n ? 1000 : 750);
+    }
+
+    // Pointing at a name shows that ink on its own.
+    function focus(i) {
+      stackEl.classList.toggle('has-focus', i > 0);
+      sheets.forEach(function (el, k) { el.classList.toggle('is-focus', k === i); });
+      names.forEach(function (l, k) { l.classList.toggle('is-focus', k === i); });
+    }
+
+    nextBtn.addEventListener('click', function () { setPass(pass < n ? pass + 1 : 0); });
+    backBtn.addEventListener('click', function () {
+      setPass(pass - 1);
+      if (backBtn.hidden) nextBtn.focus();
+    });
+    names.forEach(function (l, i) {
+      // A name prints up to that ink; pressing one that is down lifts it off again.
+      l.firstChild.addEventListener('click', function () { setPass(i && i <= pass ? i - 1 : i); });
+      l.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse' && i && pass < n) focus(i); });
+      l.addEventListener('pointerleave', function () { focus(-1); });
+    });
+
+    // Drag to turn. Sideways only for a finger, so an up or down swipe still scrolls the page
+    // (touch-action: pan-y in the CSS hands those to the browser).
+    var drag = null;
+    stage.addEventListener('pointerdown', function (e) {
+      if (pass === n || !e.isPrimary || e.button) return;
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, turn: turn, tip: tip, mouse: e.pointerType === 'mouse', moved: false };
+    });
+    stage.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerId !== drag.id || !now) return;
+      var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!drag.moved) {
+        if (Math.abs(dx) < 4 && Math.abs(dy) < 4) return;
+        drag.moved = true;
+        stage.setPointerCapture(e.pointerId);
+        stage.classList.add('is-turning');
+        hint.setAttribute('data-done', '1'); hint.hidden = true;
+      }
+      turn = drag.turn - dx * .009;
+      if (drag.mouse) tip = Math.max(.24 - now.tilt, Math.min(.8 - now.tilt, drag.tip + dy * .002));
+      draw();
+    });
+    var drop = function (e) { if (drag && e.pointerId === drag.id) { drag = null; stage.classList.remove('is-turning'); } };
+    stage.addEventListener('pointerup', drop);
+    stage.addEventListener('pointercancel', drop);
+
+    var refit = function () {
+      if (!on || !measure()) return;
+      cancelAnimationFrame(raf); clearTimeout(timer); run++;
+      now = target(pass, pass === n);
+      view.classList.toggle('is-print', pass === n);
+      draw();
+    };
+    var lastW = 0, lastH = 0;
+    window.addEventListener('resize', function () {
+      if (stage.clientWidth === lastW && stage.clientHeight === lastH) return;
+      lastW = stage.clientWidth; lastH = stage.clientHeight;
+      refit();
+    });
+    // The names change width when the web font arrives.
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (on && pass < n) refit(); });
+
+    label();
+    return {
+      // Open as the whole print lying flat, then lift the inks apart.
+      start: function () {
+        on = true; turn = tip = 0; pass = 0; run++;
+        clearTimeout(timer); cancelAnimationFrame(raf);
+        view.classList.remove('is-print');
+        focus(-1); label();
+        if (!measure()) return;
+        lastW = stage.clientWidth; lastH = stage.clientHeight;
+        now = still ? target(0) : target(n);
+        draw();
+        if (!still) timer = setTimeout(function () { go(target(0), 1000); }, 250);
+      },
+      stop: function () { on = false; run++; clearTimeout(timer); cancelAnimationFrame(raf); }
+    };
   }
 
   /* ---------- Email signup (free Mailchimp audience; address in works.js) ---------- */
