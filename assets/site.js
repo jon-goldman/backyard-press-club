@@ -846,6 +846,12 @@
       '</div>';
     }
 
+    // More photos of the print: small pictures under the big one, press one to see it.
+    var shotList = w.photo ? [w.photo].concat(w.photos || []) : [];
+    var shots = shotList.length > 1 ? '<div class="pp-shots" role="group" aria-label="Photos">' + shotList.map(function (src, k) {
+      return '<button type="button" data-shot="' + esc(src) + '" aria-pressed="' + (k === 0) + '" aria-label="Photo ' + (k + 1) + ' of ' + shotList.length + '"><img src="' + esc(src) + '" alt="" loading="lazy"></button>';
+    }).join('') + '</div>' : '';
+
     function titleOf(x) { return x.colorway ? '<span class="t">' + esc(x.title) + ', </span><span class="mute">' + esc(x.colorway) + '</span>' : esc(x.title); }
 
     root.innerHTML =
@@ -853,7 +859,7 @@
         '<div class="pp-fig">' +
           '<div class="pp-stage" data-stage data-on="print" style="--fill:' + fill + '">' +
             '<div class="pp-view" data-v="print"><span class="pp-img"><img src="' + esc(w.image) + '" alt="' + esc(fullTitle + ', scan of the print') + '"></span></div>' +
-            (w.photo ? '<div class="pp-view" data-v="photo" hidden><span class="pp-img"><img src="' + esc(w.photo) + '" alt="' + esc(w.title + ', photographed') + '" loading="lazy"></span></div>' : '') +
+            (w.photo ? '<div class="pp-view" data-v="photo" hidden><span class="pp-img"><img data-shot-img src="' + esc(w.photo) + '" alt="' + esc(w.title + ', photographed') + '" loading="lazy"></span>' + shots + '</div>' : '') +
             (layersView ? '<div class="pp-view" data-v="layers" hidden>' + layersView + '</div>' : '') +
             (byInk ? '<div class="pp-view" data-v="byink" hidden>' + byInk + '</div>' : '') +
             '<span class="pp-scale mono mute" data-scale>' + esc(w.size) + ' · shown to scale</span>' +
@@ -942,6 +948,14 @@
     }
     root.querySelectorAll('[data-view]').forEach(function (b) {
       b.addEventListener('click', function () { show(b.getAttribute('data-view')); });
+    });
+    root.querySelectorAll('[data-shot]').forEach(function (b, k) {
+      b.addEventListener('click', function () {
+        var big = root.querySelector('[data-shot-img]');
+        big.src = b.getAttribute('data-shot');
+        big.alt = w.title + (k ? ', photographed close up' : ', photographed');
+        root.querySelectorAll('[data-shot]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      });
     });
     if (stack) {
       stack.addEventListener('click', function () { setOpen(!open); });
