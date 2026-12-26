@@ -953,6 +953,9 @@
         if (im.naturalWidth) im.style.objectFit = Math.abs(Math.log(im.naturalWidth / im.naturalHeight / ar)) > .3 ? 'fill' : 'cover';
       };
       im.complete ? fit() : im.addEventListener('load', fit, { once: true });
+      // A few scans are framed differently from their layers: place the picture so it meets the scan.
+      var m = w.layersFit;
+      if (m) im.style.transform = 'translate(' + m[4] * 100 + '%,' + m[5] * 100 + '%) matrix(' + m.slice(0, 4).join(',') + ',0,0)';
     });
 
     function measure() {

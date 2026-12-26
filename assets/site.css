@@ -393,9 +393,9 @@ main.print-page { padding-bottom: 72px; }
 .pp-view[data-pass].is-print .il-stage { cursor: auto; touch-action: auto; }
 .il-stack { position: absolute; inset: 0; isolation: isolate; }
 .il-sheet { position: absolute; left: 0; top: 0; display: block; pointer-events: none; }
-.il-sheet img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.il-sheet img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; transform-origin: 0 0; }
 /* Clear film: no fill at all, only a hairline edge while the sheet is up. The ink multiplies like ink. */
-.il-ink { mix-blend-mode: multiply; transition: opacity .25s; }
+.il-ink { overflow: hidden; mix-blend-mode: multiply; transition: opacity .25s; }
 /* A border, not a box-shadow: Safari fills the shadow in behind a clear sheet and greys the film. */
 .il-ink::after { content: ""; position: absolute; inset: 0; border: 1px solid rgba(17,17,17,.2); opacity: var(--up, 0); pointer-events: none; }
 .il-stack.has-focus .il-ink:not(.is-focus) { opacity: .08; }
