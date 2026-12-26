@@ -372,6 +372,15 @@ main.print-page { padding-bottom: 72px; }
 }
 /* Shown at true relative size: an 11 × 17 in sheet fills the mat, a postcard sits small. */
 .pp-view[data-v="print"] .pp-img img { max-width: calc(100% * var(--fill, 1)); max-height: calc(100% * var(--fill, 1)); }
+/* The Photo view with several photos: the big one, then small ones to choose from. */
+.pp-view[data-v="photo"] { flex-direction: column; gap: 16px; }
+.pp-view[data-v="photo"] .pp-img { flex: 1 1 0; min-height: 0; height: auto; }
+.pp-shots { display: flex; gap: 8px; flex: none; }
+.pp-shots button { width: 56px; height: 56px; padding: 0; background: none; border: 0; cursor: pointer; opacity: .55; transition: opacity .2s; }
+.pp-shots button:hover, .pp-shots button[aria-pressed="true"] { opacity: 1; }
+.pp-shots button[aria-pressed="true"] { outline: 1px solid var(--ink); outline-offset: 2px; }
+.pp-shots button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.pp-shots img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .pp-scale { position: absolute; left: 20px; bottom: 16px; font-size: 11px; transition: opacity .3s; }
 .pp-stage:not([data-on="print"]) .pp-scale { opacity: 0; }
 
