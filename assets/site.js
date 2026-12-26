@@ -956,10 +956,11 @@
     });
 
     function measure() {
-      var W = stage.clientWidth, H = stage.clientHeight;
-      if (!W || !H) return false;
+      var W = stage.clientWidth;
+      if (!W || !stage.clientHeight) return false;
       var beside = W >= 560;     // room for the names next to the stack
       view.classList.toggle('is-beside', beside);
+      var H = stage.clientHeight;   // read after the names have moved: the stage grows when their row goes
       if (!beside) {             // back to the row (a phone turned upright): drop the placing done beside
         names.forEach(function (l) { l.style.transform = ''; });
         names[0].parentNode.style.opacity = '';
@@ -1014,9 +1015,17 @@
         tilt = Math.max(.2, Math.min(.85, now.tilt + tip * free));
         lift = Math.sqrt((1 - tilt * tilt) / (1 - Math.min(.98, now.tilt * now.tilt)));
       }
+      // Turned or tipped, the stack still stays inside its stage: close the gaps, then move it back in.
+      var y = now.y, high = Math.max.apply(null, now.z);
+      var half = now.u * (Math.abs(sn) * SW + Math.abs(c) * SH) / 2, room = box.H - 16;
+      if (free) {
+        tilt = mix(tilt, Math.min(tilt, room / 2 / half), free);
+        if (high) lift = mix(lift, Math.min(lift, Math.max(0, room - 2 * half * tilt) / high), free);
+        y = mix(y, Math.max(8 + half * tilt + high * lift, Math.min(box.H - 8 - half * tilt, y)), free);
+      }
       var w0 = box.u * SW, h0 = box.u * SH;
       sheets.forEach(function (el, i) {
-        el.style.transform = 'matrix(' + [c * k, sn * tilt * k, -sn * k, c * tilt * k, now.x - w0 / 2, now.y - now.z[i] * lift - h0 / 2].map(function (v) { return v.toFixed(4); }).join(',') + ')';
+        el.style.transform = 'matrix(' + [c * k, sn * tilt * k, -sn * k, c * tilt * k, now.x - w0 / 2, y - now.z[i] * lift - h0 / 2].map(function (v) { return v.toFixed(4); }).join(',') + ')';
         el.style.setProperty('--up', now.up[i].toFixed(3));
       });
       if (!box.beside) return;
@@ -1027,7 +1036,7 @@
         if (X > far + .01) { far = X; cx = X; cy = (x * sn + y * c) * tilt; }
       });
       // Names sit level with their sheets; where sheets lie together the names keep their distance.
-      var want = now.z.map(function (z) { return now.y - z * lift + cy; }), at = want.slice(), i;
+      var want = now.z.map(function (z) { return y - z * lift + cy; }), at = want.slice(), i;
       for (i = 1; i <= n; i++) at[i] = Math.min(at[i], at[i - 1] - NAME_GAP);
       var over = Math.max(0, NAME_GAP / 2 - at[n]);
       for (i = n; over > 0 && i >= 0; i--) { at[i] = Math.max(at[i], NAME_GAP / 2 + (n - i) * NAME_GAP); }
@@ -1092,7 +1101,13 @@
       } else go(target(pass), was === n ? 1000 : 750);
     }
 
-    // Pointing at a name shows that ink on its own.
+    // Pointing at a name shows that ink on its own. The names move when a pass lands, so one can slide
+    // under a mouse that is standing still: that is not pointing.
+    var mouse = { x: -99, y: -99 }, clicked = { x: -99, y: -99 };
+    function pointed(e) {
+      return (e.clientX !== mouse.x || e.clientY !== mouse.y) && Math.hypot(e.clientX - clicked.x, e.clientY - clicked.y) > 12;
+    }
+    window.addEventListener('pointermove', function (e) { if (on) mouse = { x: e.clientX, y: e.clientY }; }, { passive: true });
     function focus(i) {
       stackEl.classList.toggle('has-focus', i > 0);
       sheets.forEach(function (el, k) { el.classList.toggle('is-focus', k === i); });
@@ -1106,8 +1121,8 @@
     });
     names.forEach(function (l, i) {
       // A name prints up to that ink; pressing one that is down lifts it off again.
-      l.firstChild.addEventListener('click', function () { setPass(i && i <= pass ? i - 1 : i); });
-      l.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse' && i && pass < n) focus(i); });
+      l.firstChild.addEventListener('click', function (e) { if (e.detail) clicked = { x: e.clientX, y: e.clientY }; setPass(i && i <= pass ? i - 1 : i); });
+      l.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse' && i && pass < n && pointed(e)) focus(i); });
       l.addEventListener('pointerleave', function () { focus(-1); });
     });
 
