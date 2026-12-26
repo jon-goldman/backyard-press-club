@@ -960,6 +960,10 @@
       if (!W || !H) return false;
       var beside = W >= 560;     // room for the names next to the stack
       view.classList.toggle('is-beside', beside);
+      if (!beside) {             // back to the row (a phone turned upright): drop the placing done beside
+        names.forEach(function (l) { l.style.transform = ''; });
+        names[0].parentNode.style.opacity = '';
+      }
       var nameW = beside ? Math.ceil(Math.max.apply(null, names.map(function (l) { return l.offsetWidth; }))) : 0;
       var lead = beside ? 40 : 0;
       var c = Math.abs(Math.cos(TURN)), sn = Math.abs(Math.sin(TURN));
@@ -1077,7 +1081,12 @@
         go(target(n), was === n ? 0 : 750, function () {
           if (my !== run) return;
           timer = setTimeout(function () {
-            go(target(n, true), 900, function () { if (my === run) { turn = tip = 0; view.classList.add('is-print'); } });
+            go(target(n, true), 900, function () { if (my !== run) return;
+              turn = tip = 0;
+              // The names beside the stack go away now; do not leave the keyboard on one of them.
+              if (box.beside && names[0].parentNode.contains(document.activeElement)) nextBtn.focus({ preventScroll: true });
+              view.classList.add('is-print');
+             });
           }, still ? 0 : 180);
         });
       } else go(target(pass), was === n ? 1000 : 750);
@@ -1106,14 +1115,17 @@
     // (touch-action: pan-y in the CSS hands those to the browser).
     var drag = null;
     stage.addEventListener('pointerdown', function (e) {
-      if (pass === n || !e.isPrimary || e.button) return;
+      if (!e.isPrimary) { drag = null; stage.classList.remove('is-turning'); return; }   // a second finger: pinch, not turn
+      if (pass === n || e.button) return;
       drag = { id: e.pointerId, x: e.clientX, y: e.clientY, turn: turn, tip: tip, mouse: e.pointerType === 'mouse', moved: false };
     });
     stage.addEventListener('pointermove', function (e) {
       if (!drag || e.pointerId !== drag.id || !now) return;
+      if (drag.mouse && !(e.buttons & 1)) { drop(e); return; }          // let go outside the stage
       var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       if (!drag.moved) {
         if (Math.abs(dx) < 4 && Math.abs(dy) < 4) return;
+        if (!drag.mouse && Math.abs(dx) <= Math.abs(dy)) return;        // a finger going up or down is scrolling
         drag.moved = true;
         stage.setPointerCapture(e.pointerId);
         stage.classList.add('is-turning');

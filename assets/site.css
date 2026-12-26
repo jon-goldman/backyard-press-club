@@ -387,16 +387,17 @@ main.print-page { padding-bottom: 72px; }
 /* Layers: the inks on clear sheets above the paper, brought down one pass at a time.
    inkStack() in site.js places everything; these are only the looks. */
 .pp-view[data-v="layers"] { inset: 0; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 16px; }
-.il-stage { position: relative; flex: 1 1 0; min-height: 0; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.il-stage { position: relative; flex: 1 1 0; min-height: 0; touch-action: pan-y pinch-zoom; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .pp-stage[data-on="layers"] { overflow: visible; }
 .il-stage.is-turning { cursor: grabbing; }
-.pp-view[data-pass].is-print .il-stage { cursor: auto; }
+.pp-view[data-pass].is-print .il-stage { cursor: auto; touch-action: auto; }
 .il-stack { position: absolute; inset: 0; isolation: isolate; }
 .il-sheet { position: absolute; left: 0; top: 0; display: block; }
 .il-sheet img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
-.il-paper { box-shadow: 0 0 0 1px rgba(17,17,17,.08); }
 /* Clear film: no fill at all, only a hairline edge while the sheet is up. The ink multiplies like ink. */
-.il-ink { mix-blend-mode: multiply; box-shadow: 0 0 0 1px rgba(17,17,17,calc(.2 * var(--up, 0))); transition: opacity .25s; }
+.il-ink { mix-blend-mode: multiply; transition: opacity .25s; }
+/* A border, not a box-shadow: Safari fills the shadow in behind a clear sheet and greys the film. */
+.il-ink::after { content: ""; position: absolute; inset: 0; border: 1px solid rgba(17,17,17,.2); opacity: var(--up, 0); pointer-events: none; }
 .il-stack.has-focus .il-ink:not(.is-focus) { opacity: .08; }
 .il-print { position: absolute; left: 50%; top: 50%; max-width: none; transform: translate(-50%, -50%); opacity: 0; pointer-events: none; }
 .is-print .il-print { opacity: 1; transition: opacity .5s; }
