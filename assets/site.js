@@ -896,12 +896,32 @@
 
     // ----- Views -----
     var stage = root.querySelector('[data-stage]');
-    var inks = layersView ? inkStack(root.querySelector('.pp-view[data-v="layers"]'), w) : null;
+    // Phones get the tabs above the picture and the Layers slider; wider screens keep the tabs below it and the
+    // stack with its names. The page swaps them if the screen crosses the line, as when a big phone turns.
+    var under = root.querySelector('.pp-under'), layers = root.querySelector('.pp-view[data-v="layers"]');
+    var phone = window.matchMedia ? matchMedia('screen and (max-width: 860px)') : { matches: false };   // screen: a sheet of paper is this narrow too
+    var wideParts = layers ? [].slice.call(layers.childNodes) : [], wide = layers ? inkStack(layers, w) : null, slim = null;
+    function inks(open) {
+      if (!layers) return;
+      if (slim && !(open && phone.matches)) slim.stop();
+      if (!open || phone.matches) wide.stop();
+      if (!open) return;
+      if (phone.matches && !slim) slim = inkSlider(w);
+      var parts = phone.matches ? [slim.el] : wideParts;
+      if (layers.firstChild !== parts[0]) {
+        while (layers.firstChild) layers.removeChild(layers.firstChild);
+        parts.forEach(function (x) { layers.appendChild(x); });
+      }
+      (phone.matches ? slim : wide).start();
+    }
+    function placeTabs() { if (under) stage.parentNode.insertBefore(under, phone.matches ? stage : null); }
+    placeTabs();
+    if (phone.addEventListener) phone.addEventListener('change', function () { placeTabs(); inks(stage.getAttribute('data-on') === 'layers'); });
     function show(v) {
       root.querySelectorAll('[data-view]').forEach(function (x) { x.setAttribute('aria-pressed', String(x.getAttribute('data-view') === v)); });
       root.querySelectorAll('.pp-view').forEach(function (x) { x.hidden = x.getAttribute('data-v') !== v; });
       stage.setAttribute('data-on', v);
-      if (inks) inks[v === 'layers' ? 'start' : 'stop']();
+      inks(v === 'layers');
     }
     root.querySelectorAll('[data-view]').forEach(function (b) {
       b.addEventListener('click', function () { show(b.getAttribute('data-view')); });
@@ -964,7 +984,7 @@
       var beside = W >= 560;     // room for the names next to the stack
       view.classList.toggle('is-beside', beside);
       var H = stage.clientHeight;   // read after the names have moved: the stage grows when their row goes
-      if (!beside) {             // back to the row (a phone turned upright): drop the placing done beside
+      if (!beside) {             // back to the row (a window made narrower): drop the placing done beside
         names.forEach(function (l) { l.style.transform = ''; });
         names[0].parentNode.style.opacity = '';
       }
@@ -1189,6 +1209,249 @@
       },
       stop: function () { on = false; run++; clearTimeout(timer); cancelAnimationFrame(raf); }
     };
+  }
+
+  /* ---------- Ink layers on phones (print pages only) ---------- */
+  // One slider for the whole view: a rounded dash per ink, in printing order, and a handle that slides over
+  // them. At the left the inks are apart; each step to the right lands the next one, and the last step is the
+  // finished print. A name under a dash hides or shows that ink. Built the first time the Layers tab opens,
+  // so the layer pictures load only then.
+  function inkSlider(w) {
+    var n = w.inks.length, px = (window.BPC_IMAGE_SIZES || {})[w.image] || [2, 3], ar = px[0] / px[1], k;
+    var still = !!window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // What this visitor has done before: nothing, 'seen' (the demo has played) or 'used' (they have tapped a name).
+    // The demo plays once ever and shows the sliding. The line of help stays on every print until they have
+    // tapped a name, which nothing else shows.
+    var KEY = 'bpc-layers', past = store(KEY) || '', tip = n > 1 && past !== 'used', demo = n > 1 && !past;
+    function remember(v) { if (past === 'used' || past === v) return; past = v; store(KEY, v); }
+    var el = document.createElement('div');
+    el.className = 'ly';
+    el.innerHTML = '<div class="ly-stage"><div class="ly-stack"></div></div>' +
+      '<div class="ly-slide"><span class="ly-track" aria-hidden="true">' + w.inks.map(function (nm) { return '<i style="--c:' + hex(nm) + '"></i>'; }).join('') + '</span>' +
+        '<input class="ly-range" type="range" min="1" max="' + n + '" step="1" value="' + n + '" aria-label="Inks printed"' + (tip ? ' aria-describedby="ly-tip"' : '') + '>' +
+        '<span class="ly-handle" aria-hidden="true"></span></div>' +
+      '<div class="ly-inks" role="group" aria-label="Inks, in printing order">' + w.inks.map(function (nm) {
+        return '<button type="button" class="ly-ink" aria-pressed="true"><span>' + esc(nm) + '</span></button>';
+      }).join('') + '</div>' +
+      (tip ? '<p class="ly-note" id="ly-tip">Slide to stack. Tap a name to hide or show it.</p>' : '') +
+      (w.layersFrom === 'scan' ? '<p class="ly-note">Split from the scan. No separation file survives.</p>' : '') +
+      '<span class="sr" role="status" aria-live="polite"></span>';
+    var stage = el.querySelector('.ly-stage'), stack = el.querySelector('.ly-stack'), slide = el.querySelector('.ly-slide'),
+        dashes = [].slice.call(el.querySelectorAll('.ly-track i')), range = el.querySelector('.ly-range'), handle = el.querySelector('.ly-handle'),
+        say = el.querySelector('.sr'), btns = [].slice.call(el.querySelectorAll('.ly-ink'));
+    // One ink on a clear sheet, lined up with the scan the same way as in inkStack.
+    function sheet(k) {
+      var s = document.createElement('span'), im = new Image(), m = w.layersFit;
+      s.className = 'ly-sheet'; im.alt = ''; im.draggable = false; s.appendChild(im);
+      im.addEventListener('load', function () { im.style.objectFit = Math.abs(Math.log(im.naturalWidth / im.naturalHeight / ar)) > .3 ? 'fill' : 'cover'; });
+      if (m) im.style.transform = 'translate(' + m[4] * 100 + '%,' + m[5] * 100 + '%) matrix(' + m.slice(0, 4).join(',') + ',0,0)';
+      im.src = w.layers[k];
+      return s;
+    }
+    var scan = new Image();
+    scan.className = 'ly-scan'; scan.alt = ''; scan.draggable = false; scan.src = w.image;
+    // The sheets come apart inside the frame the finished print fills, so nothing below it moves. Four wide sheets get a tenth more.
+    stage.style.aspectRatio = ar >= 1 && n > 3 ? ar / 1.1 : ar;
+    /* The pile is one sheet of paper with its inks in place; each ink still up is a sheet of its own. A landing sheet tucks in
+       at the edge of the pile, and its ink wipes onto the print in register as far as the sheet has gone in, so two sheets
+       never show through each other out of place. */
+    function sheetOf(cls, kids) { var s = document.createElement('span'); s.className = cls; kids.forEach(function (c) { s.appendChild(c); }); stack.appendChild(s); return s; }
+    var inks = w.inks.map(function (_, k) { return sheet(k); }), arts = w.inks.map(function (_, k) { return sheet(k); });
+    var ups = arts.map(function (a) { return sheetOf('ly-up', [a]); }), pile = sheetOf('ly-pile', inks.concat(scan));   // the pile lies over the edge tucked under it
+
+    var LAND = .84, TUCK = 3, GAP = 6, ready = false, open = false, seen = false, opening = false, p = n, on = [], lev = [], keys = null, stops = null, lastW = 0, lastH = 0, raf = 0, fade = 0, timer = 0;
+    for (k = 0; k < n; k++) on[k] = lev[k] = 1;
+    function cut(side, f) { f = (f * 100).toFixed(3) + '%'; return 'inset(' + (side === 'bottom' ? '0 0 ' + f + ' 0' : '0 0 0 ' + f) + ')'; }
+    // The part of a landing sheet still outside, plus a strip under the pile that stops where the pile's own slanted edge does.
+    function tucked(f, m) {
+      var wide = ar >= 1, o = 1 - f, t = Math.max(0, f - TUCK / (wide ? m[3] * keys.h : m[0] * keys.w)),
+          z = wide ? -m[2] * o * keys.h / (m[0] * keys.w) : 1 + m[1] * o * keys.w / (m[3] * keys.h);
+      return 'polygon(' + (wide ? [[0, 0], [1, 0], [1, 1 - t], [z, 1 - t], [z, o], [0, o]] : [[t, 0], [1, 0], [1, 1], [f, 1], [f, z], [t, z]]).map(function (c) {
+        return (c[0] * 100).toFixed(3) + '% ' + (c[1] * 100).toFixed(3) + '%';
+      }).join(',') + ')';
+    }
+    function mix(a, b, t) { return a + (b - a) * t; }
+    function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+    function soft(q) { return q * q * (3 - 2 * q); }
+    function out(q) { return 1 - Math.pow(1 - q, 3); }
+
+    function measure() {
+      var r = stage.getBoundingClientRect(), W = r.width, H = r.height; if (!W) return false;
+      lastW = stage.clientWidth; lastH = stage.clientHeight;
+      var pw = Math.min(W, H * ar), dpr = window.devicePixelRatio || 1;
+      function snap(x) { return Math.round((r.left + x) * dpr) / dpr - r.left; }   // on whole pixels, so the finished print is as sharp as in the Print tab
+      var mid = snap((W - pw) / 2), box = { W: W, H: H, w: snap((W + pw) / 2) - mid, h: pw / ar, n: n, ar: ar };
+      [pile, scan].concat(ups, inks, arts).forEach(function (el) { el.style.width = box.w + 'px'; el.style.height = box.h + 'px'; });
+      keys = []; keys.w = box.w; keys.h = box.h;
+      for (var i = 1; i <= n; i++) keys[i] = i === n ? { pile: [1, 0, 0, 1, mid, 0], up: [], step: 0 } : layout(i, box);
+      var step = (W + GAP) / n; stops = [0];                   // the handle stops at the middle of each ink's dash
+      for (i = 1; i <= n; i++) stops[i] = step * (i - .5) - GAP / 2;
+      return true;
+    }
+    function place(el, m) { el.style.transform = 'matrix(' + m.map(function (e) { return e.toFixed(4); }).join(',') + ')'; }
+    function between(a, b, q) { return a.map(function (e, j) { return mix(e, b[j], q); }); }
+    function render(v) {
+      p = clamp(v, 1, n);
+      if (!keys) return;
+      if (opening) range.value = Math.round(p);                // so arrow keys start from what shows
+      var at = ready ? p : n, ink = ready ? lev : lev.map(function () { return 1; });   // the finished print until the layers are in
+      var i = Math.min(n - 1, Math.floor(at)), q = at - i;
+      if (n === 1) { i = 1; q = 0; }
+      if (i === n - 1) q = clamp(q / LAND, 0, 1);              // the last sheet lands a little early, then the scan takes over
+      var A = keys[i], B = keys[i + 1] || A, wide = ar >= 1, m = between(A.pile, B.pile, q);
+      place(pile, m);
+      pile.style.setProperty('--s', (i === n - 1 ? clamp(q * 4 - 3, 0, 1) : 0).toFixed(3));
+      var size = (wide ? m[3] * keys.h : m[0] * keys.w), inn = clamp(1 - A.step * (1 - q) / size, 0, 1);   // how much of the landing sheet is in
+      // While a sheet tucks in, the pile's paper stops a hair short of its ink there, so no pale line shows at the join.
+      pile.style.padding = inn > 0 && inn < 1 ? (wide ? '1px 0 0' : '0 1px 0 0') : '';
+      for (var k = 0; k < n; k++) {
+        var on1 = k < i ? 1 : k === i ? inn : 0;
+        inks[k].style.visibility = on1 ? '' : 'hidden'; inks[k].firstChild.style.opacity = arts[k].firstChild.style.opacity = ink[k];
+        inks[k].style.clipPath = on1 < 1 ? cut(wide ? 'bottom' : 'left', 1 - on1) : '';
+        ups[k].style.visibility = on1 < 1 && k ? '' : 'hidden';
+        ups[k].style.clipPath = on1 > 0 ? tucked(on1, m) : '';
+        if (k >= i && k) place(ups[k], between(A.up[k], k === i ? B.pile : B.up[k], q));
+      }
+      // The real scan takes over only when every ink is down and none is switched off.
+      var least = Math.min.apply(null, ink);
+      scan.style.opacity = (soft(clamp((at - n + 1 - LAND) / (1 - LAND), 0, 1)) * soft(clamp(least * 2 - 1, 0, 1))).toFixed(3);
+      btns.forEach(function (b, k) { dashes[k].style.setProperty('--l', lev[k].toFixed(3)); b.classList.toggle('is-on', on[k] > 0); });
+      handle.style.transform = 'translateX(' + xAt(p).toFixed(2) + 'px)';
+    }
+    function xAt(v) { var i = Math.min(n - 1, Math.floor(v)); return n === 1 ? stops[1] : mix(stops[i], stops[i + 1], v - i); }
+    function pAt(x) { for (var i = 1; i < n - 1 && x > stops[i + 1]; i++); return clamp(i + (x - stops[i]) / (stops[i + 1] - stops[i]), 1, n); }
+
+    function words(at) {
+      var r = Math.round(at), all = n === 2 ? 'Both inks' : 'All ' + n + ' inks', off = w.inks.filter(function (_, k) { return !on[k]; });
+      return (r < n ? r + ' of ' + n + ', ' + w.inks.slice(0, r).join(', ') : all + (off.length ? ' together' : ', the finished print')) + (off.length ? '. ' + off.join(', ') + ' off' : '');
+    }
+    function settled(quiet) { range.value = Math.round(p); range.setAttribute('aria-valuetext', words(p)); say.textContent = quiet ? '' : words(p); }
+    function halt() { cancelAnimationFrame(raf); clearTimeout(timer); raf = 0; opening = false; held(false); }
+    function held(v) { slide.classList.toggle('is-held', v); }
+    function glide(to, ms, ease, quiet, then) {
+      halt(); var from = p, t0 = 0;
+      if (still || !ms || from === to) { render(to); settled(quiet); if (then) then(); return; }
+      raf = requestAnimationFrame(function step(t) {
+        t0 = t0 || t; var q = Math.min(1, (t - t0) / ms);
+        render(mix(from, to, q < 1 ? ease(q) : 1));
+        if (q < 1) raf = requestAnimationFrame(step); else if (then) { raf = 0; then(); } else { halt(); settled(quiet); }
+      });
+    }
+    // The opening: a list of [where, how long, rest afterwards]. The handle looks held throughout, as if a thumb were on it.
+    function play(steps) {
+      var s = steps[0], rest = steps.slice(1);
+      glide(s[0], s[1], soft, true, function () {
+        if (rest.length) timer = setTimeout(function () { play(rest); }, s[2]);
+        else timer = setTimeout(function () { halt(); settled(true); }, s[2]);
+      });
+      opening = true; held(true);
+    }
+    function settle(to) { glide(to, 220 + 300 * Math.min(1.5, Math.abs(to - p)), out); }
+    function flip(k) {                                         // runs beside the slider's own movement, never instead of it
+      remember('used'); on[k] = on[k] ? 0 : 1; btns[k].setAttribute('aria-pressed', String(!!on[k]));
+      range.setAttribute('aria-valuetext', words(raf ? +range.value : p)); say.textContent = '';   // the button itself announces its new state
+      cancelAnimationFrame(fade);
+      var from = lev.slice(), t0 = 0;
+      if (still) { lev = on.slice(); render(p); return; }
+      fade = requestAnimationFrame(function step(t) {
+        t0 = t0 || t; var q = Math.min(1, (t - t0) / 260);
+        lev = from.map(function (a, j) { return mix(a, on[j], q < 1 ? out(q) : 1); });
+        render(p); if (q < 1) fade = requestAnimationFrame(step);
+      });
+    }
+
+    /* The thumb: sideways slides, up and down scrolls the page, a tap on an ink switches it.
+       A tap or a page scroll lets the opening finish; only a slide takes over from it. */
+    var d = null;
+    function down(e) {
+      if (!e.isPrimary) { drop(null); return; }
+      if (e.button || !stops || n < 2) return;
+      var own = e.currentTarget === slide, was = opening, busy = own && was || !was && (raf > 0 || p !== Math.round(p)); if (own || !was) halt();
+      if (own) held(true);
+      if (own && e.pointerType === 'mouse') { slide.setPointerCapture(e.pointerId); setTimeout(function () { range.focus({ preventScroll: true }); }, 0); }
+      d = { id: e.pointerId, el: e.currentTarget, x: e.clientX, y: e.clientY, busy: busy, was: own && was, t: e.timeStamp, lx: e.clientX, v: 0 };
+    }
+    function move(e) {
+      if (!d || e.pointerId !== d.id) return;
+      if (e.pointerType === 'mouse' && !e.buttons) { drop(null); return; }
+      var dx = e.clientX - d.x, dy = e.clientY - d.y;
+      if (!d.locked) {
+        if (Math.abs(dx) < 5 || Math.abs(dx) <= Math.abs(dy) * 1.2) return;
+        halt(); held(true); d.locked = true; d.x = e.clientX; d.at = xAt(p); try { d.el.setPointerCapture(d.id); } catch (_) {}
+        return;
+      }
+      var dt = e.timeStamp - d.t;
+      if (dt > 0) { d.v = mix(d.v, (e.clientX - d.lx) / dt, .5); d.t = e.timeStamp; d.lx = e.clientX; }
+      var x = d.at + dx, c = clamp(x, stops[1], stops[n]);
+      if (c !== x && d.el === stage) d.x += x - c;             // past the end on the picture, turning back answers at once; the handle itself waits for the thumb
+      render(pAt(c));
+    }
+    function drop(e) {
+      if (!d || (e && e.pointerId !== d.id)) return;
+      var g = d; d = null; if (!opening) held(false);
+      if (g.locked) settle(Math.round(clamp(p + clamp((e && e.type === 'pointerup' && e.timeStamp - g.t < 80 ? g.v : 0) * .55, -.49, .49), 1, n)));
+      else if (e && e.type === 'pointerup' && g.el === slide) glide(Math.round(pAt(e.clientX - slide.getBoundingClientRect().left)), 420, soft);   // a tap on the track goes there
+      else if (g.was) { glide(1, 700, soft, true); opening = true; }               // the page was scrolled from the slider: finish opening
+      else if (g.busy) settle(Math.round(p));
+    }
+    [stage, slide].forEach(function (el) {
+      el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move);
+      el.addEventListener('pointerup', drop); el.addEventListener('pointercancel', drop);
+      el.addEventListener('touchmove', function (e) { if (d && d.locked && e.cancelable) e.preventDefault(); }, { passive: false });
+    });
+    slide.addEventListener('click', function () {});           // marks the slider as tappable, or phones give touches near its lower edge to the names
+    btns.forEach(function (b, k) { b.addEventListener('click', function () { flip(k); }); });
+    el.querySelector('.ly-inks').addEventListener('touchstart', function () {}, { passive: true });   // lets iOS show the pressed state
+    range.addEventListener('input', function () { range.setAttribute('aria-valuetext', words(+range.value)); glide(+range.value, 420, out, true); });
+    addEventListener('resize', function () { if (open && (stage.clientWidth !== lastW || stage.clientHeight !== lastH) && measure()) render(p); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (open && measure()) render(p); });
+
+    // The layers can take a while on a slow connection. Until all of them are here the picture stays the finished
+    // print, whatever is tapped; if one never comes, it stays that way.
+    var loaded = Promise.all(inks.concat(arts).map(function (s) { return s.firstChild; }).concat(scan).map(function (im) { return im.decode().catch(function () {}); })).then(function () {
+      ready = inks.every(function (s) { return s.firstChild.naturalWidth; });
+      if (open) render(p);
+    });
+
+    settled(true);
+    return {
+      el: el,
+      // Opens as the finished print, just as the Print tab left it, then comes apart by itself. The first time ever it is
+      // slower and also goes one ink back and forth, so it is plain that the handle moves the sheets, both ways.
+      start: function () {
+        if (open && keys) return;                              // the Layers tab tapped again
+        open = true; halt(); if (!measure()) return;
+        if (seen || still) { if (!seen) p = 1; seen = true; render(p); settled(true); return; }
+        seen = opening = true; render(n);
+        loaded.then(function () {
+          if (!ready) { opening = false; return; }
+          if (!opening) return;
+          held(true);
+          clearTimeout(timer);
+          timer = setTimeout(function () {
+            if (demo) { demo = false; remember('seen'); play([[1, 1500, 500], [2, 900, 350], [1, 800, 250]]); } else play([[1, 1100, 0]]);
+          }, demo ? 700 : 450);
+        });
+      },
+      stop: function () { open = false; d = null; if (opening && p === n) seen = false;   // left before it came apart: it does so next time
+        p = opening ? 1 : Math.round(p); halt(); }
+    };
+
+    /* Where the sheets lie with i inks down: they share the stage evenly and never cover each other, so they turn to face you
+       as they join. Wide prints lift apart upward, tall ones stand and part sideways. */
+    function layout(i, b) {
+      var GAP = 7, LEAN = .2, wide = b.ar >= 1, L = wide ? b.H : b.W, S = wide ? b.h : b.w, c = b.n - i + 1, up = [], k, m, sk, s,
+          size = Math.min(S * .72, (L - GAP * (c - 1)) / c), t = size / S, step = Math.min(size + GAP * 3, (L - size) / (c - 1)), base = (L - size - step * (c - 1)) / 2;
+      if (wide) {
+        sk = b.w * LEAN * (1 - t); s = Math.min(1, (b.W - sk) / b.w);
+        m = function (q) { return [s, 0, -sk / b.h, t, (b.W - b.w * s - sk) / 2 + sk, L - base - size - q * step]; };
+      } else {
+        sk = b.h * LEAN * (1 - t); s = Math.min(1, (b.H - sk) / b.h);
+        m = function (q) { return [t, -sk / b.w, 0, s, base + q * step, (b.H - b.h * s - sk) / 2 + sk]; };
+      }
+      for (k = i; k < b.n; k++) up[k] = m(k - i + 1);
+      return { pile: m(0), up: up, step: step };
+    }
   }
 
   /* ---------- Email signup (free Mailchimp audience; address in works.js) ---------- */
