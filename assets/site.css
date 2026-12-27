@@ -418,7 +418,7 @@ main.print-page { padding-bottom: 72px; }
 .is-beside .il-name button:hover .t { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 .il-stack.has-focus ~ .il-lines { opacity: .3 !important; }
 .is-beside.is-print .il-names, .is-beside[data-pass].is-print .il-lines { visibility: hidden; }
-/* Names in one row under the stack (phones). The bar over each takes the ink's colour when it is down. */
+/* Names in one row under the stack (narrow computer windows). The bar over each takes the ink's colour when it is down. */
 .pp-view:not(.is-beside) .il-names { display: flex; justify-content: space-between; gap: 6px; }
 .pp-view:not(.is-beside) .il-name { flex: 1 1 auto; }
 .pp-view:not(.is-beside) .il-name-paper { display: none; }
@@ -858,6 +858,50 @@ img.ld-in { transition: opacity .5s ease; }
   /* Price and buy button right under the title; the facts follow. */
   .pp-text .facts { order: 1; }
 }
+
+/* Print pages on phones (Jon, Dec 27): the tabs sit above the picture, spread over its width (site.js moves them),
+   and Layers is a slider: a dash per ink, a tall handle, names to tap. inkSlider() in site.js places the sheets. */
+@media screen and (max-width: 860px) {
+  main.print-page { padding-top: 14px; }
+  .pp-under { margin-bottom: 16px; border-bottom: 1px solid var(--rule); }
+  .pp-under .tabs { flex-wrap: nowrap; justify-content: space-between; gap: 0; }
+  .pp-under .tab { position: relative; min-height: 46px; margin-bottom: -1px; padding: 0; border-bottom-width: 2px; font-size: 16px; }
+  .pp-under .tab::after { content: ""; position: absolute; inset: 0 -10px; }
+  .pp-under + .pp-stage[data-on="print"] { overflow: visible; }
+  .pp-under + .pp-stage[data-on="print"] .pp-view[data-v="print"] { padding-top: 0; }
+  .pp-stage[data-on="layers"] { background: none; }
+}
+/* The picture. One paper tone for every sheet and no outlines, so nothing but ink touches the art. */
+.ly-stage, .ly-slide { position: relative; touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.ly-stage { width: 100%; max-height: 50svh; }
+.ly-stack { position: absolute; inset: 0; isolation: isolate; }
+.ly-pile, .ly-up { position: absolute; left: 0; top: 0; display: block; transform-origin: 0 0; background: #f4f1ea; isolation: isolate; pointer-events: none; }
+.ly-pile { box-sizing: border-box; background-clip: content-box; }
+.ly-pile::before { content: ""; position: absolute; inset: 0; opacity: var(--s, 0); box-shadow: 0 18px 30px -20px rgba(17,17,17,.45); }
+.ly-sheet, .ly-scan { position: absolute; left: 0; top: 0; display: block; max-width: none; pointer-events: none; }
+.ly-sheet { overflow: hidden; mix-blend-mode: multiply; }
+.ly-sheet img { display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; transform-origin: 0 0; }
+.ly-slide { height: 44px; margin-top: 12px; }
+/* One rounded dash per ink, in printing order. An ink that is off leaves an empty outline. */
+.ly-track { position: absolute; left: 0; right: 0; top: 13px; height: 18px; display: flex; gap: 6px; }
+.ly-track i { position: relative; flex: 1 1 0; border-radius: 9px; box-shadow: inset 0 0 0 1.5px #949494; forced-color-adjust: none; }
+.ly-track i::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--c); box-shadow: inset 0 0 0 1px rgba(17,17,17,.2); opacity: var(--l, 1); }
+/* A tall white handle. It swells a little while held. */
+.ly-handle { position: absolute; left: -12px; top: 3px; width: 24px; height: 38px; pointer-events: none; }
+.ly-handle::before { content: ""; position: absolute; inset: 0; border: 2px solid var(--ink); border-radius: 12px; background: #fff; transition: transform .16s, box-shadow .16s; }
+.ly-slide.is-held .ly-handle::before { transform: scale(1.1); box-shadow: 0 0 0 5px rgba(17,17,17,.16); }
+@media (prefers-reduced-motion: reduce) { .ly-handle::before { transition: none; } }
+.ly-range { position: absolute; left: 0; top: 0; width: 100%; height: 44px; margin: 0; opacity: 0; pointer-events: none; }
+.ly-range:focus-visible ~ .ly-handle { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 15px; }
+/* Each name sits under its dash and switches that ink. */
+.ly-inks { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 6px; margin-top: 2px; }
+.ly-ink { display: flex; justify-content: center; align-items: flex-start; min-width: 0; min-height: 44px; margin: 0; padding: 6px 0; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 14px; line-height: 18px; text-align: center; color: var(--mute); text-decoration: line-through; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.ly-ink span { min-width: 0; overflow-wrap: anywhere; }
+.ly-ink.is-on { color: var(--ink); text-decoration: none; }
+.ly-ink:active { background: rgba(17,17,17,.08); }
+.ly-ink:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.ly-note { margin: 4px 0 0; font-size: 14px; line-height: 20px; color: var(--mute); }
+@media (max-width: 340px) { .ly-ink { font-size: 12px; } }
 
 /* Computer shop page (Jon, Dec 18): a full-screen first screen ("b3"), words in a column as wide as
    the index, a print filling the rest; below it the index with the prints as squares, three across. */
