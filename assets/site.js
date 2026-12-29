@@ -884,7 +884,7 @@
             '<dt>Size</dt><dd>' + esc(w.size) + (w.pages ? ' · ' + esc(w.pages) : '') + '</dd>' +
             '<dt>Paper</dt><dd>' + esc(w.paper) + '</dd>' +
             (w.edition === '?' ? '' : '<dt>Edition</dt><dd>' + editionText(w) + '</dd>') +
-            (w.frame ? '<dt>Frame</dt><dd>Fits ' + esc(w.frame) + '</dd>' : '') +
+            (w.frame ? '<dt>Frame</dt><dd>' + (w.frameOutside ? esc(w.frameOutside) + ' outside, <span style="white-space:nowrap">fits ' + esc(w.frame) + '</span>' : 'Fits ' + esc(w.frame)) + '</dd>' : '') +
           '</dl>' +
           '<div class="pp-buy">' + buy + '</div>' +
         '</div>' +

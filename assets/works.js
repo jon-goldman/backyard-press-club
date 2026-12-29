@@ -10,6 +10,7 @@
     size      e.g. "A3 · 297 × 420 mm"
     pages     zines and books only, e.g. "24 pages"
     frame     the standard frame size it fits, e.g. "11 × 17 in" (shown on the print's page)
+    frameOutside  optional, the outside size of the frame sold with it, e.g. "13 × 19 in" (shown before the size it fits)
     edition   number of copies (leave "" for an open, unsigned run; use "?" to leave the Edition row off until the edition is confirmed)
     paper     paper stock
     year      year printed
@@ -153,7 +154,7 @@ window.BPC_WORKS = [
   { no: 'BPC–036', title: 'In Motion', type: 'Postcard', inks: ['Aqua', 'Sunflower', 'Scarlet', 'Violet'], size: '6 × 4 in', frame: '4 × 6 in', pages: '', edition: '', paper: 'Speckletone, 80 lb', year: '2026', price: '$5', framed: '', status: 'available',
     image: 'images/in-motion.jpg', photo: 'images/photos/in-motion.jpg', photos: ['images/photos/in-motion-2.jpg', 'images/photos/in-motion-3.jpg'], layers: ['images/layers/in-motion-1.webp', 'images/layers/in-motion-2.webp', 'images/layers/in-motion-3.webp', 'images/layers/in-motion-4.webp'], detail: '', buy: 'https://buy.stripe.com/4gM9AT6DM6SifbX5XN4Rq0Y', about: 'Something white going past, too fast for the camera.' },
   // Wavy Lights (Dec 25, Jon: same prices as Matador; size corrected Dec 29). Jon named scarlet, purple and black; the yellow shows in the scan. No layers: no final separation file.
-  { no: 'BPC–037', title: 'Wavy Lights', type: 'Print', inks: ['Yellow', 'Scarlet', 'Purple', 'Black'], size: '16.25 × 10.75 in', frame: '11 × 17 in', pages: '', edition: '25', paper: 'Speckletone, 80 lb', year: '2026', price: '$45', framed: '$95', status: 'available',
+  { no: 'BPC–037', title: 'Wavy Lights', type: 'Print', inks: ['Yellow', 'Scarlet', 'Purple', 'Black'], size: '16.25 × 10.75 in', frame: '11 × 17 in', frameOutside: '13 × 19 in', pages: '', edition: '25', paper: 'Speckletone, 80 lb', year: '2026', price: '$45', framed: '$95', status: 'available',
     image: 'images/wavy-lights.jpg', photo: 'images/photos/wavy-lights.jpg', photos: ['images/photos/wavy-lights-2.jpg', 'images/photos/wavy-lights-3.jpg'], detail: '', buy: 'https://buy.stripe.com/fZu8wP0fo3G61l75XN4Rq0Z', buyFramed: 'https://buy.stripe.com/fZufZh5zI90q7Jv2LB4Rq10',
     about: 'Lights at night, drawn into loops and waves by a moving camera.' },
   { no: 'BPC–038', title: 'Railings', type: 'Postcard', inks: ['Aqua', 'Scarlet', 'Sunflower', 'Violet'], size: '6 × 4 in', frame: '4 × 6 in', pages: '', edition: '', paper: 'Speckletone, 80 lb', year: '2026', price: '$5', framed: '', status: 'available',
